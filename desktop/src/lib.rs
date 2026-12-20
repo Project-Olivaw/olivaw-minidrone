@@ -10,6 +10,7 @@ pub mod pump;
 pub mod record;
 pub mod report;
 pub mod session;
+pub mod status;
 pub mod stop;
 pub mod transport;
 pub mod wizard;

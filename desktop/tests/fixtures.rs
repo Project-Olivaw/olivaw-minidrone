@@ -40,6 +40,19 @@ fn replies_in_the_fixture_arrive_as_events_and_commands_are_not_mistaken_for_the
         (t.vbat_mv, t.rpy_cdeg, t.duty_permille),
         (3870, [1234, -567, 9000], [690, 700, 680, 710])
     );
+    // protocol 2: the token that answers a confirmation, and the status frame
+    assert!(replies.iter().any(|r| matches!(
+        r,
+        Reply::Token(t) if (t.command_seq, t.token) == (12, 23063)
+    )));
+    assert!(replies.iter().any(|r| matches!(
+        r,
+        Reply::Status(s) if (s.ms, s.ticks, s.test_motor, s.test_left_ms) == (123_456, 61_728, 2, 640)
+    )));
+    assert!(replies.iter().any(|r| matches!(
+        r,
+        Reply::Status(s) if s.test_motor == mini_proto::NO_MOTOR
+    )));
     assert_eq!(
         out.iter().filter(|e| matches!(e, Event::Log(_))).count(),
         1,

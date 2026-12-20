@@ -9,6 +9,7 @@ use mini_proto::{
 };
 
 use crate::history::Traces;
+use crate::status::StatusTrack;
 use crate::stop::{StopLatch, StopStatus};
 use crate::transport::Event;
 use crate::wizard::Snapshot;
@@ -72,6 +73,8 @@ pub struct Session {
     stop: StopLatch,
     props_ticked: bool,
     props_seen: bool,
+    props_seq: Option<u16>,
+    token: Option<u16>,
     test_deadline_ms: Option<u64>,
     journal: Vec<(&'static str, String)>,
     /// Telemetry frames a second on this link (25 over serial, 50 over UDP): sizes the windows
@@ -79,6 +82,8 @@ pub struct Session {
     pub telemetry_hz: u32,
     /// The newest telemetry frame.
     pub telemetry: Option<Telemetry>,
+    /// The status frames: measured loop rate, motor under test and time left.
+    pub status: StatusTrack,
     /// What the drone said it is.
     pub info: Option<Info>,
     /// The gains and trims read so far, by id.
@@ -136,10 +141,13 @@ impl Session {
             stop: StopLatch::new(),
             props_ticked: false,
             props_seen: false,
+            props_seq: None,
+            token: None,
             test_deadline_ms: None,
             journal: Vec::new(),
             telemetry_hz: mini_params::SERIAL_TELEMETRY_HZ,
             telemetry: None,
+            status: StatusTrack::default(),
             info: None,
             params: [None; 9],
             traces: Traces::new(),
@@ -207,18 +215,27 @@ impl Session {
     pub fn set_props_off(&mut self, confirmed: bool) {
         self.props_ticked = confirmed;
         self.props_seen = false;
+        self.token = None;
         self.queue(Command::PropsOff { confirmed });
+        self.props_seq = confirmed.then_some(self.seq);
     }
 
-    /// True when the drone holds a confirmation, whoever gave it.
+    /// True when the drone holds a confirmation, whoever gave it. It does not say it is ours.
     pub fn drone_holds_props_off(&self) -> bool {
         self.telemetry.is_some_and(|t| t.flags & FLAG_PROPS_OFF != 0)
     }
 
-    /// True when the box was ticked in this session and the drone says the confirmation
-    /// stands. A confirmation left in the drone by an earlier session does not count.
+    /// True when the box was ticked in this session, the drone answered that tick with a
+    /// token, and it says a confirmation stands. A confirmation left in the drone by an
+    /// earlier session or given by another ground station does not count: the app's own rule
+    /// first, the drone's token (protocol 2) second.
     pub fn props_off_confirmed(&self) -> bool {
-        self.props_ticked && self.drone_holds_props_off()
+        self.props_ticked && self.token.is_some() && self.drone_holds_props_off()
+    }
+
+    fn drop_props(&mut self, why: &str) {
+        (self.props_ticked, self.props_seen, self.token) = (false, false, None);
+        self.note("safety", why.to_owned());
     }
 
     /// The largest duty the bench allows, thousandths: what the drone reported, never more
@@ -263,6 +280,9 @@ impl Session {
         if let Some(refusal) = self.motor_test_blocked(now_ms) {
             return Err(refusal);
         }
+        let Some(token) = self.token else {
+            return Err(Refusal::PropsNotConfirmed);
+        };
         if motor > 3 || duty_permille > self.duty_cap_permille() || duration_ms == 0 {
             return Err(Refusal::OutOfRange);
         }
@@ -271,6 +291,7 @@ impl Session {
             motor,
             duty_permille,
             duration_ms,
+            token,
         });
         self.test_deadline_ms = Some(now_ms + u64::from(duration_ms) + OVERRUN_MARGIN_MS);
         Ok(())
@@ -360,11 +381,7 @@ impl Session {
         if t.flags & FLAG_PROPS_OFF != 0 {
             self.props_seen = self.props_ticked;
         } else if self.props_seen {
-            (self.props_ticked, self.props_seen) = (false, false);
-            self.note(
-                "safety",
-                "the drone dropped the propellers-off confirmation".to_owned(),
-            );
+            self.drop_props("the drone dropped the propellers-off confirmation");
         }
     }
 
@@ -382,8 +399,14 @@ impl Session {
                         }
                         let found = self.sent.iter().find(|(seq, _)| *seq == a.command_seq).copied();
                         if let Some((_, command)) = found {
-                            if let (Command::MotorTest { motor, .. }, AckCode::Ok) = (command, a.code) {
-                                self.spun[usize::from(motor.min(3))] = true;
+                            match (command, a.code) {
+                                (Command::MotorTest { motor, .. }, AckCode::Ok) => {
+                                    self.spun[usize::from(motor.min(3))] = true;
+                                }
+                                (Command::MotorTest { .. }, AckCode::PropsNotConfirmed) => {
+                                    self.drop_props("the drone refused our token: tick the box again");
+                                }
+                                _ => {}
                             }
                             self.push_ack(command_name(&command), a.code);
                         }
@@ -395,6 +418,14 @@ impl Session {
                         self.info = Some(i);
                     }
                     Reply::Param(p) => self.params[p.id as usize] = Some(p),
+                    Reply::Token(t) => {
+                        // only the answer to this session's newest tick counts
+                        if self.props_ticked && self.props_seq == Some(t.command_seq) {
+                            self.token = Some(t.token);
+                            self.push_ack("propellers off", AckCode::Ok);
+                        }
+                    }
+                    Reply::Status(status) => self.status.push(status),
                 }
             }
             Event::Log(line) => {

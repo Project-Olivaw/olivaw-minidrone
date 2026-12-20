@@ -52,9 +52,20 @@ fn gate(app: &mut BenchApp, ui: &mut egui::Ui) {
             app.motors.refusal = None;
         }
     }
+    if app
+        .session
+        .info
+        .is_some_and(|i| i.proto < mini_proto::PROTO_VERSION)
+    {
+        ui.label(
+            RichText::new("This firmware speaks an older protocol: it gives no token, so motor tests stay shut. Flash the current firmware.")
+                .color(theme::WARN)
+                .size(12.0),
+        );
+    }
     if !confirmed && app.session.drone_holds_props_off() {
         ui.label(
-            RichText::new("The drone still holds a confirmation from before this session. It does not count here: look, then tick.")
+            RichText::new("The drone holds a confirmation that is not this session's (an earlier session, or another ground station). It does not count here: look, then tick.")
                 .color(theme::WARN)
                 .size(12.0),
         );
@@ -116,6 +127,17 @@ fn motors(app: &mut BenchApp, ui: &mut egui::Ui) {
         .color(theme::DIM)
         .size(12.0),
     );
+    if let Some((motor, left_ms)) = app.session.status.test() {
+        ui.label(
+            RichText::new(format!(
+                "M{} is under test: {:.1} s left. STOP or the space bar ends it now.",
+                motor + 1,
+                f32::from(left_ms) / 1000.0
+            ))
+            .color(theme::WARN)
+            .strong(),
+        );
+    }
     if let Some(why) = app.motors.refusal {
         ui.label(RichText::new(format!("Not sent: {why}.")).color(theme::WARN));
     } else if let Some(why) = blocked.filter(|_| app.link() == Link::Live) {

@@ -145,6 +145,9 @@ impl SimulatedDrone {
             let seq = self.core.telemetry_seq();
             let n = encode_reply(seq, &Reply::Telemetry(self.core.telemetry()), &mut frame);
             self.emit(&frame[..n]);
+            let seq = self.core.telemetry_seq();
+            let n = encode_reply(seq, &Reply::Status(self.core.status()), &mut frame);
+            self.emit(&frame[..n]);
         }
     }
 

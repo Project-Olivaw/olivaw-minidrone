@@ -31,9 +31,12 @@ firmware enforces its own copy of each (`firmware/mini-core`); the app is the se
 the only one.
 
 1. **Propellers off.** Nothing spins until "The propellers are OFF the motors" is ticked in
-   this session, with the drone agreeing. A confirmation the drone still holds from an earlier
-   session, or from another ground station, does not count. When the drone forgets it (10 s of
-   silence, arming, reboot) the box clears and has to be ticked again: look again first.
+   this session, with the drone agreeing. Two layers: the app's own rule (the tick must be made
+   in this session), and since protocol 2 the drone's token: the drone answers the tick with a
+   number, given to this app only, and every motor test has to carry it. A confirmation the
+   drone still holds from an earlier session, or from another ground station, does not count.
+   When the drone forgets it (10 s of silence, arming, reboot, another ground station's tick)
+   or refuses the token, the box clears and has to be ticked again: look again first.
 2. **STOP always works.** The red button and the space bar, from any tab, whatever has the
    focus, connected or not. Three stop frames go out at once and one more every 50 ms until
    the drone acknowledges; the top bar says "STOP not acknowledged, sending..." until it does.
@@ -57,12 +60,15 @@ feed them. If anything looks wrong, unplug the battery.
 - **Connection**: the serial ports (CH340 first), UDP to the drone's access point
   (`192.168.4.1:2392`), or the simulated drone.
 - **Motor test**: one slider per motor with its position and expected spin, and a duration.
+  While a test runs the panel names the motor and counts down the time left, as the drone
+  reports them.
 - **Calibration**: gyro (keep still) and level (flat on a level table), with the instructions
   on screen. The answer arrives when the calibration ends, under "Answers from the drone".
   Both live in the drone's RAM: a reboot forgets them.
 - **Telemetry**: attitude, rates, body acceleration, motor duty, battery and control tick as
   rolling plots (12 s over serial); raw gyro and accelerometer counts, WHO_AM_I, the firmware
-  state, why it last disarmed, the loop rate (nominal and worst case).
+  state, why it last disarmed, the loop rate (measured from the drone's tick count, nominal,
+  and worst case).
 - **Pin check**: ten steps (IMU identity, battery reading against a multimeter, flat, nose
   down, left side up, turn counter-clockwise, then each motor output). A motor step spins one
   output at 10 percent for 1 s and asks which motor turned and which way, seen from above.
@@ -129,10 +135,10 @@ Everything. Specifically, nobody has yet seen:
 
 ## Where the facts come from
 
-- Frames, type bytes, keys, acknowledgement codes: `firmware/mini-proto/src/` and the bytes in
-  `fixtures/proto.json` (asserted in `tests/fixtures.rs`). The app defines no protocol constant
-  of its own. `PROTOCOL-REQUESTS.md` lists what the protocol could add; nothing in it blocks a
-  feature.
+- Frames, type bytes, keys, acknowledgement codes: `docs/protocol.md` (version 2),
+  `firmware/mini-proto/src/` and the bytes in `fixtures/proto.json` (asserted in
+  `tests/fixtures.rs`). The app defines no protocol constant of its own.
+  `PROTOCOL-REQUESTS.md` lists what the app asked of the protocol and what version 2 answered.
 - What the drone does with each command (the props-off gate, the caps, stop, the 10 s session):
   `firmware/mini-core/src/supervisor.rs` and `commands.rs`. UDP behaviour:
   `firmware/mini-fw/src/tasks/link.rs`.

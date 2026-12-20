@@ -28,6 +28,8 @@ pub struct Summary {
     pub info: Option<Info>,
     /// The last telemetry frame.
     pub telemetry: Option<Telemetry>,
+    /// The loop rate measured from the status frames' tick counts.
+    pub loop_hz: Option<f32>,
     /// Lines of firmware log text received.
     pub log_lines: usize,
     /// Why the link closed, if it did.
@@ -44,6 +46,7 @@ impl Summary {
             frames: session.frames,
             info: session.info,
             telemetry: session.telemetry,
+            loop_hz: session.status.loop_hz(),
             log_lines: session.log.len(),
             closed: session.closed.clone(),
         }
@@ -116,9 +119,12 @@ impl Summary {
                     f32::from(t.rpy_cdeg[2]) / 100.0
                 );
                 let _ = writeln!(out, "motors:      {:?} permille", t.duty_permille);
+                let measured = self
+                    .loop_hz
+                    .map_or_else(|| "not measured".to_owned(), |hz| format!("{hz:.0} Hz measured"));
                 let _ = writeln!(
                     out,
-                    "timing:      tick {} us, worst period {} us",
+                    "timing:      loop {measured}, tick {} us, worst period {} us",
                     t.loop_us, t.period_us
                 );
             }

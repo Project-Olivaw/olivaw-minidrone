@@ -10,7 +10,8 @@ use mini_bench::stop::{STOP_BURST, STOP_RESEND_MS, StopStatus};
 use mini_bench::transport::simulated::{Bench, SimulatedDrone};
 use mini_bench::transport::{Event, Transport};
 use mini_proto::{
-    AckCode, Command, FLAG_IMU_OK, FLAG_PROPS_OFF, Reason, Reply, State, Telemetry, decode_command,
+    Ack, AckCode, Command, FLAG_IMU_OK, FLAG_PROPS_OFF, Reason, Reply, State, Telemetry, Token,
+    decode_command,
 };
 
 /// The simulated drone on a wire that can be cut in the app-to-drone direction.
@@ -65,6 +66,27 @@ impl Rig {
         assert!(r.session.props_off_confirmed());
         r
     }
+}
+
+/// Tick the box in a session fed by hand: the drone's part (a token for that tick, then
+/// telemetry with the flag) is played here.
+fn confirm(s: &mut Session, now_ms: u64, state: State) {
+    s.set_props_off(true);
+    let seq = s
+        .take_outbox()
+        .iter()
+        .filter_map(|f| decode_command(f).ok())
+        .find(|(_, _, c)| matches!(c, Command::PropsOff { confirmed: true }))
+        .map(|(seq, _, _)| seq)
+        .unwrap();
+    s.on_event(
+        now_ms,
+        Event::Reply(Reply::Token(Token {
+            command_seq: seq,
+            token: 0x5A17,
+        })),
+    );
+    s.on_event(now_ms, telemetry(state, FLAG_PROPS_OFF, [0; 4]));
 }
 
 fn telemetry(state: State, flags: u8, duty: [u16; 4]) -> Event {
@@ -203,9 +225,7 @@ fn an_armed_drone_is_refused_whatever_else_is_true() {
     // station's arming would produce
     for state in [State::Armed, State::Failsafe] {
         let mut s = Session::new();
-        s.set_props_off(true);
-        s.on_event(100, telemetry(state, FLAG_PROPS_OFF, [0; 4]));
-        s.take_outbox();
+        confirm(&mut s, 100, state);
         assert!(s.props_off_confirmed());
         assert_eq!(s.motor_test(100, 0, 50, 200), Err(Refusal::NotDisarmed));
         assert_eq!(s.motor_test_blocked(100), Some(Refusal::NotDisarmed));
@@ -213,8 +233,7 @@ fn an_armed_drone_is_refused_whatever_else_is_true() {
     }
     // the same telemetry, disarmed: accepted
     let mut s = Session::new();
-    s.set_props_off(true);
-    s.on_event(100, telemetry(State::Disarmed, FLAG_PROPS_OFF, [0; 4]));
+    confirm(&mut s, 100, State::Disarmed);
     assert_eq!(s.motor_test(100, 0, 50, 200), Ok(()));
 }
 
@@ -251,14 +270,17 @@ fn duty_and_time_are_capped_by_one_constant_each() {
     // a longer time than allowed is shortened on the wire, and the test ends by itself
     assert_eq!(r.session.motor_test(r.now_ms, 3, cap, u16::MAX), Ok(()));
     r.run(100);
-    assert_eq!(
-        r.wire.last(),
-        Some(&Command::MotorTest {
-            motor: 3,
-            duty_permille: cap,
-            duration_ms: longest
-        })
-    );
+    let Some(&Command::MotorTest {
+        motor: 3,
+        duty_permille,
+        duration_ms,
+        token,
+    }) = r.wire.last()
+    else {
+        panic!("{:?}", r.wire.last())
+    };
+    assert_eq!((duty_permille, duration_ms), (cap, longest));
+    assert_ne!(token, 0, "it carries the token the drone gave this session");
     assert_eq!(r.drone.duty_permille(), [0, 0, 0, cap]);
     assert!(
         r.session.spun[3],
@@ -274,8 +296,7 @@ fn duty_and_time_are_capped_by_one_constant_each() {
 fn a_test_the_drone_lets_run_past_its_time_is_stopped_by_the_app() {
     // a drone with a broken timer, played by hand: it reports the test still running
     let mut s = Session::new();
-    s.set_props_off(true);
-    s.on_event(1000, telemetry(State::Disarmed, FLAG_PROPS_OFF, [0; 4]));
+    confirm(&mut s, 1000, State::Disarmed);
     assert_eq!(s.motor_test(1000, 2, 100, 500), Ok(()));
     s.take_outbox();
     let mut now = 1000;
@@ -303,4 +324,88 @@ fn a_test_the_drone_lets_run_past_its_time_is_stopped_by_the_app() {
         s.take_journal().iter().any(|(kind, _)| *kind == "safety"),
         "and it is written down"
     );
+}
+
+#[test]
+fn only_the_token_given_to_this_sessions_tick_opens_the_gate() {
+    // the flag alone is not enough: it says SOME ground station confirmed
+    let mut s = Session::new();
+    s.set_props_off(true);
+    s.on_event(100, telemetry(State::Disarmed, FLAG_PROPS_OFF, [0; 4]));
+    assert!(!s.props_off_confirmed(), "ticked, flag set, but no token came");
+    assert_eq!(s.motor_test(100, 0, 50, 200), Err(Refusal::PropsNotConfirmed));
+    // a token that answers somebody else's command is not ours
+    s.on_event(
+        110,
+        Event::Reply(Reply::Token(Token {
+            command_seq: 0x7777,
+            token: 9,
+        })),
+    );
+    assert!(!s.props_off_confirmed());
+    // a token with nobody having ticked is not taken either
+    let mut idle = Session::new();
+    idle.on_event(
+        100,
+        Event::Reply(Reply::Token(Token {
+            command_seq: 1,
+            token: 9,
+        })),
+    );
+    idle.on_event(100, telemetry(State::Disarmed, FLAG_PROPS_OFF, [0; 4]));
+    assert!(!idle.props_off_confirmed());
+
+    // the real exchange, against the firmware's core
+    let mut r = Rig::ready();
+    assert_eq!(r.session.acks.back(), Some(&("propellers off", AckCode::Ok)));
+    assert_eq!(r.session.motor_test(r.now_ms, 0, 100, 300), Ok(()));
+    r.run(100);
+    assert_eq!(r.drone.duty_permille(), [100, 0, 0, 0]);
+    // unticking kills the token in the app and in the drone
+    r.session.set_props_off(false);
+    r.run(100);
+    assert_eq!(r.drone.duty_permille(), [0; 4], "taking it back stops the test");
+    assert_eq!(
+        r.session.motor_test(r.now_ms, 0, 100, 300),
+        Err(Refusal::PropsNotConfirmed)
+    );
+}
+
+#[test]
+fn a_token_the_drone_refuses_clears_the_box() {
+    let mut s = Session::new();
+    confirm(&mut s, 100, State::Disarmed);
+    assert_eq!(s.motor_test(100, 1, 80, 300), Ok(()));
+    let (seq, command_type, _) = decode_command(&s.take_outbox()[0]).unwrap();
+    // another ground station confirmed in between: our token is dead and the drone says so
+    s.on_event(
+        120,
+        Event::Reply(Reply::Ack(Ack {
+            command_type,
+            command_seq: seq,
+            code: AckCode::PropsNotConfirmed,
+        })),
+    );
+    assert!(!s.props_off_confirmed(), "look again, tick again");
+    assert!(!s.spun[1]);
+    assert_eq!(s.motor_test(130, 1, 80, 300), Err(Refusal::PropsNotConfirmed));
+}
+
+#[test]
+fn the_status_frame_names_the_motor_under_test_and_gives_the_measured_loop_rate() {
+    let mut r = Rig::ready();
+    assert_eq!(r.session.status.test(), None);
+    let hz = r
+        .session
+        .status
+        .loop_hz()
+        .expect("two status frames far enough apart");
+    assert!((hz - 500.0).abs() < 5.0, "{hz}");
+    assert_eq!(r.session.motor_test(r.now_ms, 3, 120, 1000), Ok(()));
+    r.run(300);
+    let (motor, left_ms) = r.session.status.test().expect("a test is running");
+    assert_eq!(motor, 3);
+    assert!((600..=800).contains(&left_ms), "{left_ms}");
+    r.run(900);
+    assert_eq!(r.session.status.test(), None);
 }

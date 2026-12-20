@@ -96,8 +96,13 @@ fn numbers(app: &BenchApp, t: &Telemetry, ui: &mut egui::Ui) {
         } else {
             (1_000_000 / u32::from(t.period_us)).to_string()
         };
+        let measured = app
+            .session
+            .status
+            .loop_hz()
+            .map_or_else(|| "?".to_owned(), |hz| format!("{hz:.0}"));
         ui.label(mono(format!(
-            "loop {nominal} Hz (worst {worst} Hz: tick {} us, longest period {} us)",
+            "loop {measured} Hz measured, {nominal} nominal, {worst} worst (tick {} us, longest period {} us)",
             t.loop_us, t.period_us
         )));
         ui.label(mono(format!("{} frames", app.session.frames)));
