@@ -1,6 +1,7 @@
 //! Frames on a byte stream (USB serial). The firmware's text log uses the same wire, so the
 //! stream is cut at every zero byte and each piece is either a COBS frame with a good checksum
-//! or text.
+//! or text. Text is also handed out line by line, so a log line shows without waiting for the
+//! next frame.
 
 use crate::cobs;
 use crate::crc::crc16;
@@ -66,6 +67,13 @@ impl StreamDecoder {
             }
             self.chunk[self.len] = byte;
             self.len += 1;
+            // A frame's first data byte is the magic, so a piece whose second byte is anything
+            // else is text: hand it out at the end of each line instead of waiting for a zero.
+            if byte == b'\n' && self.len >= 2 && self.chunk[1] != MAGIC {
+                let n = core::mem::take(&mut self.len);
+                self.out[..n].copy_from_slice(&self.chunk[..n]);
+                return Some(Piece::Text(&self.out[..n]));
+            }
             return None;
         }
         let n = core::mem::take(&mut self.len);
@@ -139,6 +147,22 @@ mod tests {
         let got = feed(&mut StreamDecoder::new(), &wire);
         assert_eq!(got.len(), 2);
         assert!(!got[0].0 && got[1].0);
+    }
+
+    #[test]
+    fn a_log_line_comes_out_at_its_newline_without_waiting_for_a_frame() {
+        let mut d = StreamDecoder::new();
+        let got = feed(&mut d, b"INFO - one\nINFO - tw");
+        assert_eq!(got, [(false, b"INFO - one\n".to_vec())]);
+        let got = feed(&mut d, b"o\n");
+        assert_eq!(got, [(false, b"INFO - two\n".to_vec())]);
+        // a frame whose bytes happen to include 0x0A is not cut there
+        let mut frame = [0u8; MAX_FRAME];
+        let n = encode_command(0x0A0A, &Command::ThrottleCap { permille: 0x0A0A }, &mut frame);
+        let mut enc = [0u8; 80];
+        let m = encode(&frame[..n], &mut enc);
+        assert!(enc[..m].contains(&0x0A));
+        assert_eq!(feed(&mut d, &enc[..m]), [(true, frame[..n].to_vec())]);
     }
 
     #[test]

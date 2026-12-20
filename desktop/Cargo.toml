@@ -1,0 +1,48 @@
+# Olivaw Minidrone bench app: talks to the drone over USB serial with the propellers off.
+# Its own workspace: a desktop GUI has nothing to do with the firmware's lints and targets, but
+# it uses the firmware's protocol crate, constants and (for --simulate) its core, by path.
+[package]
+name = "mini-bench"
+description = "Desktop bench app for the Olivaw Minidrone: live telemetry, gated one-motor tests, calibrations and a pin-check wizard over USB serial; never arms, never flies"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+publish = false
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+serialport = { version = "4.10", default-features = false }
+png = "0.18"
+mini-proto = { path = "../firmware/mini-proto" }
+mini-params = { path = "../firmware/mini-params" }
+mini-core = { path = "../firmware/mini-core" }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_sign_loss = "allow"
+cast_precision_loss = "allow"
+cast_lossless = "allow"
+module_name_repetitions = "allow"
+doc_markdown = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+too_many_lines = "allow"
+similar_names = "allow"
+float_cmp = "allow"
+struct_excessive_bools = "allow"
+single_match_else = "allow"
+
+[profile.dev]
+opt-level = 1
