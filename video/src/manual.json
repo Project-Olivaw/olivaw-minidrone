@@ -7,7 +7,7 @@
    "need": [
     "1 x drone board"
    ],
-   "img": "05-board-by-function"
+   "img": "t-a1-tapes"
   },
   {
    "id": "A2",
@@ -24,35 +24,35 @@
    "title": "Resistors",
    "tag": "15 parts, 0603, either way round",
    "need": [],
-   "img": "02-motor-channel"
+   "img": "t-b1-resistor"
   },
   {
    "id": "B2",
    "title": "Small capacitors",
    "tag": "9 parts, either way round",
    "need": [],
-   "img": "01-power"
+   "img": "t-b2-capacitor"
   },
   {
    "id": "B3",
    "title": "Diodes",
    "tag": "4 parts, SOD-123, POLARITY",
    "need": [],
-   "img": "08-polarity"
+   "img": "t-b3-diode"
   },
   {
    "id": "B4",
    "title": "Transistors and regulator",
    "tag": "Q1 .. Q4 (SOT-23), U1 (SOT-89)",
    "need": [],
-   "img": "09-three-leads"
+   "img": "t-b4-bridge"
   },
   {
    "id": "B5",
    "title": "LEDs",
    "tag": "5 parts, 0805, POLARITY",
    "need": [],
-   "img": "10-find-the-pads"
+   "img": "t-b5-led"
   },
   {
    "id": "B6",
@@ -93,19 +93,19 @@
    "need": [
     "1 x 1S battery"
    ],
-   "img": "08-polarity"
+   "img": "t-d1-battery"
   },
   {
    "id": "D2",
    "title": "Power without the DevKit",
    "tag": "battery only",
    "need": [],
-   "img": "01-power"
+   "img": "t-d2-power"
   },
   {
    "id": "D3",
    "title": "Plug the DevKit in",
-   "tag": "battery unplugged",
+   "tag": "flashed first, battery unplugged",
    "need": [
     "1 x ESP32 DevKit"
    ],
@@ -123,9 +123,9 @@
   {
    "id": "E2",
    "title": "Prove each motor",
-   "tag": "NO propellers, battery in",
+   "tag": "NO propellers, drone held down",
    "need": [],
-   "img": "02-motor-channel"
+   "img": "t-e2-flag"
   },
   {
    "id": "F1",
@@ -244,6 +244,15 @@
   "part-rig_pad",
   "part-rig_upright",
   "part-ring",
-  "part-strap"
+  "part-strap",
+  "t-a1-tapes",
+  "t-b1-resistor",
+  "t-b2-capacitor",
+  "t-b3-diode",
+  "t-b4-bridge",
+  "t-b5-led",
+  "t-d1-battery",
+  "t-d2-power",
+  "t-e2-flag"
  ]
 }
