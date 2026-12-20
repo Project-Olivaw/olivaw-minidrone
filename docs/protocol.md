@@ -180,7 +180,7 @@ These are tests in `firmware/mini-core/tests/` (`safety.rs`, `stop.rs`, `bench.r
   `moving` (the drone was not still) or `not_level` (the level trim would be over 0.15 g).
 - Armed and tilted more than 65 degrees from level: motors off at once, `reason` tilt. The IMU
   silent for 5 control ticks (10 ms): motors off, `reason` IMU fault.
-- Battery: under 2.5 V at the pin's scale nothing is connected (`vbat_mv` = 0, flag bit 7
+- Battery: under 2.5 V nothing is taken as connected (`vbat_mv` = 0, flag bit 7
   clear). Under 3.5 V: flag bit 3, and Arm is refused. Under 3.2 V for 1 s while armed: the
   failsafe ramp, `reason` battery.
 - ThrottleCap limits the collective throttle the drone will use; the phone app sets 300 permille
