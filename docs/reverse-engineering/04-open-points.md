@@ -61,7 +61,7 @@ to that table.
 | # | Question | Working assumption | How to settle |
 | --- | --- | --- | --- |
 | 31 | Motor square | 84.4 mm (from the vendor's cover file) | calipers, shaft centre to shaft centre |
-| 32 | Core size, arm width, board thickness | 46, 8, 1.6 mm (from a photograph) | calipers. The jig's pocket depends on the outline: print its test piece first |
+| 32 | Core size, arm width, board thickness | 46, 8, 1.6 mm (from a photograph) | calipers. The jig's pocket depends on the outline: measure the board before printing the jig |
 | 33 | Height of the motor cans, feet, battery bay | 19, 20, 12 mm | calipers; the bumper's clip height depends on the first |
 | 34 | Soldered board mass | 16 g | scale |
 | 35 | DevKit mass and size, row spacing, header height | 9.6 g; 51.5 x 28 mm; 25.4 mm; 8.5 mm | scale and calipers. Some 30-pin boards have another row spacing: check it fits H1 and H2 before soldering them |

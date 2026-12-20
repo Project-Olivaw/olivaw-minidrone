@@ -117,6 +117,7 @@ says what that gives up).
 | Upside down | past about 134 degrees for 1.5 s: motors off | past 65 degrees: motors off at once |
 | Battery low on the ground | under 3.5 V: will not unlock | the same |
 | Battery low in the air | under 3.3 V: LED warning; under 3.0 V for about a second: the slow descent | under 3.2 V for 1 s: ramp down |
+| Supply dips (brown-out) | the chip's brown-out detector is switched off at start-up, so a dip does not reset it cleanly | left at the chip's default; behaviour under sag is `[measure]` |
 | No battery reading | under 0.5 V the checks are skipped | under 2.5 V: reported as "no battery", arming refused |
 
 The 8 seconds matter for the first flight on stock firmware. If the phone drops the network or
