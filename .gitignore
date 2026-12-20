@@ -1,0 +1,40 @@
+.DS_Store
+# Python
+.venv/
+sim/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+sim/out/
+# Rust
+target/
+firmware/target/
+firmware/target-xtensa/
+desktop/target/
+desktop/reports/
+# Node
+node_modules/
+app/.expo/
+app/dist/
+app/ios/
+app/android/
+app/expo-env.d.ts
+# Backups of the board's flash (they hold whatever was on it; keep them out of git)
+backups/
+*.bin
+# LaTeX
+docs/manual/latex/*.aux
+docs/manual/latex/*.log
+docs/manual/latex/*.out
+docs/manual/latex/*.toc
+docs/manual/latex/*.fls
+docs/manual/latex/*.fdb_latexmk
+docs/manual/latex/*.xdv
+docs/manual/latex/main.pdf
+# Editors
+.idea/
+.vscode/
+*.swp
+# Secrets
+.env

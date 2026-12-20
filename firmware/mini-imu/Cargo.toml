@@ -1,0 +1,16 @@
+[package]
+name = "mini-imu"
+description = "MPU-6500 driver over embedded-hal-async SPI, raw counts to body-frame units with the board's mounting rotation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+embedded-hal-async.workspace = true
+mini-params.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,58 @@
+# Olivaw Minidrone firmware: the XW_Z1 V2.0 kit (ESP32 DevKit V1, four brushed motors on AO3416
+# MOSFETs, MPU-6500 on SPI).
+#
+# Two kinds of members (the lazaro / olivaw-drone pattern):
+# - host-testable `no_std` libraries and the std `mini-sitl`: tested with stable Rust from here;
+# - the board crate and the `mini-fw` binary: built only for `xtensa-esp32-none-elf` from inside
+#   their own directories (each has a `rust-toolchain.toml`, `mini-fw` a `.cargo/config.toml`).
+#
+# The control maths (quaternions, Mahony, PID, cascade, mixer, thrust curve) is olivaw-drone's
+# `drone-control`, used unchanged by path: check out olivaw-drone next to this repository.
+#
+# Host gate:  cargo test && cargo clippy --all-targets -- -D warnings
+# Firmware:   cd mini-fw && . ~/export-esp.sh && cargo build --release
+[workspace]
+resolver = "2"
+members = ["mini-params", "mini-proto", "mini-imu", "mini-core", "mini-sitl"]
+exclude = ["mini-board", "mini-fw"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/Project-Olivaw/olivaw-minidrone"
+
+[workspace.dependencies]
+mini-params = { path = "mini-params" }
+mini-proto = { path = "mini-proto" }
+mini-imu = { path = "mini-imu" }
+mini-core = { path = "mini-core" }
+drone-control = { path = "../../olivaw-drone/firmware/drone-control" }
+embedded-hal-async = "1.0"
+libm = "0.2"
+serde_json = "1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+module_name_repetitions = "allow"
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_sign_loss = "allow"
+cast_lossless = "allow"
+cast_precision_loss = "allow"
+doc_markdown = "allow"
+many_single_char_names = "allow"
+needless_range_loop = "allow"
+must_use_candidate = "allow"
+similar_names = "allow"
+float_cmp = "allow"
+
+[profile.dev]
+opt-level = 1

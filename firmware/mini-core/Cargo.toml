@@ -1,0 +1,21 @@
+[package]
+name = "mini-core"
+description = "The flight controller's brain, hardware-free: arming and failsafe state machine, calibrations, battery maths, run-time gains, around olivaw-drone's estimator, control loops and mixer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+mini-params.workspace = true
+mini-proto.workspace = true
+mini-imu.workspace = true
+drone-control.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

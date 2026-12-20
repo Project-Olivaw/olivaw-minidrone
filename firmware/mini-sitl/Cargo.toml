@@ -1,0 +1,19 @@
+[package]
+name = "mini-sitl"
+description = "Software-in-the-loop: mini-core behind stdin/stdout, so the Python rigid-body model and the desktop app's simulated drone can stand in for the hardware"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+mini-core.workspace = true
+mini-imu.workspace = true
+mini-proto.workspace = true
+mini-params.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
