@@ -121,7 +121,7 @@ def polarity() -> None:
     for s in (-1, 1):
         ax.add_patch(Rectangle((x + s * 1.35 - 0.3, 2.75), 0.6, 0.5, facecolor="#d7dbe0", edgecolor="none"))
     text(ax, x - 0.85, 4.0, "bar = cathode", 8.8, color=C["bad"], weight="bold")
-    text(ax, x, 1.2, "the bar end goes on the pad\nthat connects to VBAT (battery +)", 8.6, linespacing=1.3)
+    text(ax, x, 1.2, "bar on the part over the bar\nprinted on the board", 8.6, linespacing=1.3)
     # LED
     x = 8.2
     part(ax, x, 3.0, 1.9, 1.0, color="#f3e9c6")
@@ -144,10 +144,9 @@ def polarity() -> None:
         ax.add_patch(Rectangle((x + s * 0.6 - 0.12, 2.6), 0.24, 1.1, facecolor="#b08d57", edgecolor="none"))
         text(ax, x + s * 0.6, 4.35, lab, 9.5, color=col, weight="bold")
     text(ax, x, 1.15, "pin 1 is battery plus on the board.\nBattery leads are NOT standard:\ncheck yours before plugging", 8.6, linespacing=1.3)
-    text(ax, 11.1, -1.2, "If the print on the board is not clear, the board tells you: with the meter on continuity, the pad that beeps "
-                         "to the battery plug's pin 2 is ground.", 9.3, weight="bold")
-    text(ax, 11.1, -1.85, "LED1 cathode and the minus of C10 and C11 go to ground. Each diode's bar goes to battery plus (pin 1). "
-                          "LED2..LED5: see the manual, step B5.", 9.3)
+    text(ax, 11.1, -1.2, "If the print on the board is not clear, the board tells you: find ground and battery plus with the "
+                         "multimeter's beep (next picture).", 9.3, weight="bold")
+    text(ax, 11.1, -1.85, "Minus of C10 and C11: ground. Diodes: bar over the bar printed on the board (step B3). LEDs: step B5.", 9.3)
     save(fig, "08-polarity")
 
 

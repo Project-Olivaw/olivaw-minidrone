@@ -6,7 +6,7 @@
 02-motor-channel  one of the four identical motor switches, with the table of the four
 03-devkit-imu     which DevKit pin goes where, the IMU module, the receiver header
 
-Read from the vendor's schematic SCH_XW_Z1_V2.0.pdf (docs/reverse-engineering/01-sources.md) and
+Read from the vendor's schematic SCH_XW_Z1_V2.0.pdf (docs/sources.md) and
 redrawn; nothing was measured on a board. Values and GPIO numbers come from hardware/params.toml.
 """
 from __future__ import annotations

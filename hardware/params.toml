@@ -5,12 +5,12 @@
 #
 # NOTHING HERE WAS MEASURED ON THE REAL KIT. The kit is on the table as loose parts; it has not
 # been soldered and nothing has been flashed. Tags:
-#   [schematic]  read off the vendor's schematic SCH_XW_Z1_V2.0.pdf (docs/reverse-engineering/01-sources.md)
+#   [schematic]  read off the vendor's schematic SCH_XW_Z1_V2.0.pdf (docs/sources.md)
 #   [vendor-fw]  read in the vendor's Arduino source (facts and behaviour only; no code was copied)
 #   [vendor-doc] the vendor's assembly sheet and its photographs
 #   [bom]        the parts list printed by the seller
 #   [cover-stl]  measured on the vendor's "Drone protective cover.stl" with a script
-#   [datasheet]  the manufacturer's datasheet, opened (docs/reverse-engineering/01-sources.md)
+#   [datasheet]  the manufacturer's datasheet, opened (docs/sources.md)
 #   [design]     a choice made in this repository
 #   [measure]    an estimate: the comment says where it came from and how to measure it
 
@@ -94,7 +94,10 @@ thrust_linear_fraction = 0.3        # [measure] thrust / max = a*d + (1 - a)*d^2
 torque_to_thrust_m = 0.008          # [measure] yaw reaction torque per newton of thrust. Guess for a 75 mm propeller
 stall_current_a = 2.5               # [measure] one motor held still at full duty. Guess; sets the battery rating in bom.md
 hover_current_a = 1.0               # [measure] one motor at hover duty. Guess
-pwm_hz = 20000                      # [design] see docs/derivations/07-mosfet-stage.md. The vendor firmware uses 78 kHz
+pwm_hz = 20000                      # [design] see docs/derivations/07-mosfet-stage.md. Above hearing, and four times
+                                    #   fewer switching edges than the pack firmware's 78 kHz, which is only the fastest
+                                    #   a 10 bit counter runs from 80 MHz. The designer later went down to 25 kHz "to
+                                    #   reduce MOSFET stress" (docs/sources.md, disagreements row 6)
 vendor_pwm_hz = 78000               # [vendor-fw] motors.ino
 pwm_bits = 10                       # [vendor-fw] 10 bits; 80 MHz / 20 kHz leaves room for 11
 
@@ -110,7 +113,8 @@ bore_mm = 1.0                       # [measure] must match the motor shaft
 chemistry = "1S LiPo"
 connector = "JST PH 2.0, 2 pin"     # [schematic] U2 is WAFER-PH2.0-2PWZ. Pin 1 = VBAT (+), pin 2 = GND
 capacity_mah = 900                  # [bom] the seller lists a 3.7 V 900 mAh cell
-min_discharge_c = 15                # [design] 4 motors at stall is about 10 A; 900 mAh x 15C = 13.5 A
+min_discharge_c = 25                # [design] the designer and Flix both say 25C or more (docs/sources.md, row 10);
+                                    #   4 motors at stall is about 10 A. The PH 2.0 plug is rated 2 A: expect sag
 nominal_v = 3.7
 full_v = 4.2
 low_v = 3.5                         # [design] warn and refuse to arm (the vendor firmware also uses 3.5)
@@ -144,7 +148,7 @@ usb_size_mm = [6.0, 8.0, 3.0]       # [measure] the USB connector body (drawing 
 
 [pins]
 # Classic ESP32 GPIO numbers. [schematic] and [vendor-fw] agree on every line except sbus_rx.
-motor_m1_gpio = 15                  # PWM1, front right. Strapping pin (MTDO): docs/reverse-engineering/02-circuit.md
+motor_m1_gpio = 15                  # PWM1, front right. Strapping pin (MTDO): docs/reverse-engineering/01-circuit.md
 motor_m2_gpio = 13                  # PWM2, rear right
 motor_m3_gpio = 12                  # PWM3, rear left. Strapping pin (MTDI): must be low at reset
 motor_m4_gpio = 14                  # PWM4, front left

@@ -3,7 +3,7 @@
 Status: **reverse engineered, designed and simulated. Not built yet.** The kit list below was read
 from the seller's parts list and the vendor's schematic, not counted on a real kit: count yours
 against it before soldering, and write down any difference
-([how to settle each open point](../docs/reverse-engineering/05-discrepancies.md)).
+([the open points and how to settle each](../docs/reverse-engineering/04-open-points.md)).
 
 Markings printed on the parts are deliberately not listed: none was read off a real part. Keep
 every part in its labelled tape until the moment it is soldered, and measure resistors with the
@@ -56,14 +56,15 @@ The battery is not shipped.
 
 | Item | Qty | Notes |
 |---|---|---|
-| LiPo 1S 3.7 V, PH 2.0 plug | 2 or more | the seller names 900 mAh; a high discharge cell (25C or more) is what four 8520 motors need |
+| LiPo 1S 3.7 V, PH 2.0 plug | 2 or more | the seller names 900 mAh; **25C or more** (what the designer and Flix both ask for): four 8520 motors can ask for about 10 A |
 | 1S LiPo charger with a PH 2.0 lead | 1 | charge at 1C or less, never unattended |
 | LiPo bag or a metal box | 1 | for charging and storage |
 
 **Check the polarity of every battery before plugging it in.** PH 2.0 leads are not standard: two
 batteries with the same plug can have red and black swapped. On this board pin 1 of U2 is plus.
 The manual shows how to check with a multimeter. The owner's "3.7 V" cells may be low discharge
-cells from toys: they may power the board but sag under four motors, see
+cells from toys: they may power the board but sag under four motors. The PH 2.0 plug itself is rated
+2 A and runs above that here, as on most toy drones, so some sag is normal: see
 [troubleshooting](../docs/12-troubleshooting.md).
 
 ## 3. To buy or to have: tools for the soldering

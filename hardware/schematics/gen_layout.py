@@ -3,6 +3,7 @@
     cd sim && uv run python ../hardware/schematics/gen_layout.py
 
 04-motor-layout   seen from above: which motor is which, which way it turns, wires, propeller, GPIO
+10-find-the-pads  where ground, 3.3 V and battery plus are on the bare board, to find polarity with the beep
 05-board-by-function   which designators belong together. It is NOT a picture of the real board:
                   no source gives the placement of the parts. The silkscreen is the authority.
 """
@@ -92,6 +93,39 @@ def board_by_function() -> None:
     save(fig, "05-board-by-function")
 
 
+def find_the_pads() -> None:
+    """The two header footprints seen from above, with the pads every check starts from."""
+    fig, ax = canvas(11.5, 7.2, (-9.5, 13.5), (-10.4, 3.2))
+    ax.add_patch(Rectangle((-3.4, -9.0), 6.8, 11.0, facecolor=C["board"], edgecolor="none", alpha=0.12))
+    marks = {("H1", 2): ("VP: battery divider", C["sig"]), ("H1", 11): ("D14: gate of Q4", C["sig"]), ("H1", 12): ("D12: gate of Q3", C["sig"]),
+             ("H1", 13): ("D13: gate of Q2", C["sig"]), ("H1", 14): ("GND", C["gnd"]), ("H1", 15): ("VIN: not battery plus", C["muted"]),
+             ("H2", 13): ("D15: gate of Q1", C["sig"]), ("H2", 14): ("GND", C["gnd"]), ("H2", 15): ("3V3", C["v33"])}
+    for row, x, side in (("H1", -2.2, -1), ("H2", 2.2, 1)):
+        text(ax, x, 1.55, row, 10, weight="bold")
+        for i in range(1, 16):
+            y = 1.0 - (i - 1) * 0.62
+            label, color = marks.get((row, i), ("", "#b8c0c8"))
+            ax.add_patch(Circle((x, y), 0.2 if label else 0.14, facecolor=color, edgecolor="none"))
+            text(ax, x - side * 0.55, y, str(i), 7.5, color=C["muted"])
+            if label:
+                text(ax, x + side * 0.6, y, label, 9.2, color=color, ha="left" if side > 0 else "right",
+                     weight="bold" if label in ("GND", "3V3") else "normal")
+    text(ax, 0, 2.5, "FRONT: pin 1 of both rows, the antenna end of the DevKit", 10, color=C["power"], weight="bold")
+    ax.add_patch(Rectangle((-1.1, -9.9), 2.2, 1.1, facecolor="#f4f1e8", edgecolor="#8d99a6", lw=1.5))
+    text(ax, 0, -9.35, "U2", 9.5, weight="bold")
+    text(ax, 1.5, -9.35, "battery plug, at the TAIL", 9.2, ha="left")
+    notes = ["GROUND: the pad of pin 14 in either row,", "the second pad from the tail end.", "",
+             "3.3 V: pin 15 of H2, the last pad at the tail.", "",
+             "BATTERY PLUS: the pad of U2 that does NOT", "beep to ground. It is not on any header pad.", "",
+             "Beep = continuity mode, board NOT powered."]
+    for i, line in enumerate(notes):
+        text(ax, 6.2, -1.3 - i * 0.5, line, 9.4, ha="left", weight="bold" if line[:3] in ("GRO", "3.3", "BAT") else "normal")
+    text(ax, 2.0, -10.2 + 0.0, "", 8)
+    ax.set_title("The pads every check starts from, seen from above (bare board, print side up)", fontsize=11)
+    save(fig, "10-find-the-pads")
+
+
 if __name__ == "__main__":
+    find_the_pads()
     motor_layout()
     board_by_function()

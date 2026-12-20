@@ -1,0 +1,222 @@
+[
+ {
+  "id": "A1",
+  "title": "Sort the parts and read the board",
+  "tag": "no soldering yet",
+  "need": [
+   "1 x drone board"
+  ],
+  "img": "t-a1-tapes",
+  "text": "Lay the tapes out in the order of the table in **What is in the box** and write the value on each one. Then read your board: find every designator of this picture in the white print, and note which side each part is on. If a designator of the table is missing on the board, or the board has pads this manual never mentions, stop and write it down: your board is a different revision."
+ },
+ {
+  "id": "A2",
+  "title": "Board into the jig",
+  "tag": "`solder_jig`, optional",
+  "need": [
+   "1 x soldering jig",
+   "1 x drone board"
+  ],
+  "img": "a2",
+  "text": "The printed jig holds the board flat and still. Without a printer: tape the board to a piece of wood or stick it down with putty at two arms. The board must not move when you push a part with the tweezers."
+ },
+ {
+  "id": "B1",
+  "title": "Resistors",
+  "tag": "15 parts, 0603, either way round",
+  "need": [],
+  "img": "t-b1-resistor",
+  "text": "Resistors have no polarity. **R1, R3, R5, R7** are 47 ohm (gate resistors). **R2, R4, R6, R8** and **R11** are 10 k (the four pull-downs that keep the motors off, and the top of the battery divider). **R9, R12, R13, R14, R15** are 1 k (LED resistors). **R10** is 33 k. A 47 ohm in a 10 k place leaves a motor without its pull-down: this is the group where a mix-up matters, so measure one resistor of each tape with the multimeter before you start. The designer's fault list starts here: a motor that does not turn is usually a dry joint on its 47 ohm resistor, a motor that turns by itself a dry joint on its 10 k."
+ },
+ {
+  "id": "B2",
+  "title": "Small capacitors",
+  "tag": "9 parts, either way round",
+  "need": [],
+  "img": "t-b2-capacitor",
+  "text": "**C1, C2, C3, C4, C6, C8, C9** are 100 nF (0603). **C5** and **C7** are 22 uF (0805, visibly bigger). Ceramic capacitors have no polarity and no marking at all: never let two tapes be open at once. Do not solder C10 and C11 yet: they are tall."
+ },
+ {
+  "id": "B3",
+  "title": "Diodes",
+  "tag": "4 parts, SOD-123, POLARITY",
+  "need": [],
+  "img": "t-b3-diode",
+  "text": "**D1, D2, D3, D4.** The bar on the diode is its cathode. **Put the bar on the part over the bar printed on the board.** The designer warns that the direction of the diodes differs between board versions, so do not copy it from a photograph or a video of another board. Before soldering, confirm it: on the vendor's schematic the cathode is on battery plus, so the pad at the printed bar must beep to battery plus. If it does not, stop and write it down before you solder anything. A diode soldered backwards is a short circuit across the battery the moment its motor switches on, and it burns the transistor."
+ },
+ {
+  "id": "B4",
+  "title": "Transistors and regulator",
+  "tag": "Q1 .. Q4 (SOT-23), U1 (SOT-89)",
+  "need": [],
+  "img": "t-b4-bridge",
+  "text": "The four MOSFETs **Q1 .. Q4** switch the motors; **U1** makes 3.3 V. Each fits its pads only one way. Use little solder on the legs and look for bridges between them. The tab of U1 needs the iron for longer."
+ },
+ {
+  "id": "B5",
+  "title": "LEDs",
+  "tag": "5 parts, 0805, POLARITY",
+  "need": [],
+  "img": "t-b5-led",
+  "text": "Find the cathode of each LED with the multimeter in diode mode: when the LED glows, the black probe is on its cathode. Many LEDs also carry a mark on the cathode side, but marks differ between makers, so trust the meter. The board print marks the cathode pad; if it is not clear, find it with the beep, as in the table below."
+ },
+ {
+  "id": "B6",
+  "title": "Big capacitors",
+  "tag": "C10, C11, POLARITY",
+  "need": [],
+  "img": "b6",
+  "text": "The two 470 uF cans. The black mark on top is **minus**; the cut corners of the plastic base are on the **plus** side. Minus goes to the pad that beeps to ground. Tin one pad, set the can, then heat the other tab from the side: the pads reach out from under the base. **A reversed electrolytic can burst.** Check twice."
+ },
+ {
+  "id": "B7",
+  "title": "Connectors",
+  "tag": "U2 and U3 .. U6",
+  "need": [],
+  "img": "b7",
+  "text": "The battery connector **U2** (2 pins, 2.0 mm pitch, the bigger one) and the four motor connectors **U3 .. U6** (2 pins, 1.25 mm pitch). Each has an open side where the plug enters: the outline in the board print shows which way it faces. Solder the mounting tabs as well as the pins: they take the pull when you unplug."
+ },
+ {
+  "id": "B8",
+  "title": "Sensor module",
+  "tag": "MPU1, 10 pads",
+  "need": [
+   "1 x MPU-6500 module"
+  ],
+  "img": "b8",
+  "text": "The MPU-6500 module lies flat on the board, its pad names (VCC, GND, SCL, SDA, EDA, ECL, ADO, INT, NCS, FSYNC) over the same names in the board print: VCC is pin 1. If the kit brings a pin strip for it, push the strip through module and board and solder both sides; if not, hold the module flat and fill each hole with solder until it wets the pad below. Six pads carry signals (VCC, GND, SCL, SDA, ADO, NCS); solder all ten, the rest hold it down. It must sit **flat and square**: this is the part that tells the drone which way is up."
+ },
+ {
+  "id": "B9",
+  "title": "Headers",
+  "tag": "H1, H2, last",
+  "need": [
+   "1 x ESP32 DevKit"
+  ],
+  "img": "b9",
+  "text": "Plug both 15 pin headers onto the pins of the DevKit first: the DevKit keeps them straight and the right distance apart. Drop the pair into the board, tape it, turn the board over and solder **one** pin of each row. Check that both headers sit flat on the board, reheat and push if not, then solder the other 28 pins. Pull the DevKit off again: the checks of build C are done without it."
+ },
+ {
+  "id": "D1",
+  "title": "The battery's polarity",
+  "tag": "before anything is plugged in",
+  "need": [
+   "1 x 1S battery"
+  ],
+  "img": "t-d1-battery",
+  "text": "PH 2.0 battery leads are not standard: two batteries with the same plug can have plus and minus swapped. Set the meter to DC volts, push the probes into the back of the battery plug and find which contact is plus. Then hold the plug next to U2 the way it will go in: plus must meet the pad of U2 that is battery plus. If it does not, do not plug it in: swap the two contacts in the plug housing, or change the battery. Nothing on this board protects it against a reversed battery."
+ },
+ {
+  "id": "D2",
+  "title": "Power without the DevKit",
+  "tag": "battery only",
+  "need": [],
+  "img": "t-d2-power",
+  "text": "DevKit and motors still off the board. Plug the battery in (a bench supply at 4.0 V limited to 0.3 A is even better). **Good:** the power LED (LED1) lights, the four motor LEDs stay dark, and the meter reads **3.2 to 3.4 V** between the 3V3 pad and GND and the battery's own voltage across U2. Touch U1, the diodes and the two cans after ten seconds: nothing may be warm. Anything else: unplug at once and go back to build C."
+ },
+ {
+  "id": "D3",
+  "title": "Plug the DevKit in",
+  "tag": "flashed first, battery unplugged",
+  "need": [
+   "1 x ESP32 DevKit"
+  ],
+  "img": "d3",
+  "text": "Unplug the battery. Push the flashed DevKit into the headers with its **USB connector on the same side as the battery connector** and the antenna towards the front. All 30 pins must be in, none beside the header, none shifted by one. Then connect USB only: the DevKit's own LED lights, and so does LED1 of the board (the DevKit feeds the 3.3 V rail through its own regulator). The motor LEDs must stay dark."
+ },
+ {
+  "id": "E1",
+  "title": "Motors into their mounts",
+  "tag": "4 times, NO propellers",
+  "need": [
+   "4 x 8520 motor"
+  ],
+  "img": "e1",
+  "text": "Each motor sits in a rubber ring in its mount. The two motors with **red and blue** wires go **front left and rear right**; the two with **black and white** wires go **front right and rear left**. Push each motor in until all four stand at the same height, lead the wires along the arm to the nearest motor connector and plug them in with **battery and USB disconnected**. If your motors came without plugs, solder the plug leads to the motor wires and cover each joint with heat-shrink tube."
+ },
+ {
+  "id": "E2",
+  "title": "Prove each motor",
+  "tag": "NO propellers, drone held down",
+  "need": [],
+  "img": "t-e2-flag",
+  "text": "Stick a small flag of tape on each shaft so you can see it turn, and hold the drone down or tape it to the bench. Run one motor at a time **at low power from our desktop bench app**: it spins nothing until you confirm the propellers are off ([`docs/07-bench-bring-up.md`](../../docs/07-bench-bring-up.md)). For each motor check three things: the **right** motor turns, its LED lights with it, and it turns the way the layout picture says, seen from above. The spin directions and wire colours of the picture come from the vendor's sheet; one independent firmware for this board states the opposite `[measure]`. This test is what decides."
+ },
+ {
+  "id": "F1",
+  "title": "Battery",
+  "tag": "under the board",
+  "need": [
+   "1 x 1S battery"
+  ],
+  "img": "f2",
+  "text": "The battery sits under the centre of the board, in the bracket, its lead towards the tail where the connector is. Fix it so it cannot slide: a rubber band or a strip of hook-and-loop. The drone must balance level when you hold it between two fingers at the middle of the left and right sides."
+ },
+ {
+  "id": "F2",
+  "title": "Bumper",
+  "tag": "`guard`, optional, PETG",
+  "need": [
+   "1 x bumper"
+  ],
+  "img": "f3",
+  "text": "The printed bumper clips onto the four motor cans from above and stops a propeller tip from touching a wall or a finger from the side. It is not a cage: fingers still reach the blades from above and below. Print the fit test first and try its clip on one motor."
+ },
+ {
+  "id": "F3",
+  "title": "Propellers",
+  "tag": "only when the guide says so",
+  "need": [
+   "4 x propeller"
+  ],
+  "img": "f1",
+  "text": "Propellers marked **A** go on **front left and rear right**; **B** on **front right and rear left**. Push each one straight onto its shaft. Look from the side: the higher edge of each blade must be the one that leads when the motor turns its way, so that the air goes **down**. Turn every propeller one full turn by hand: it must clear the DevKit, the wires and the bumper. The first time they spin, the drone is held down: all four must blow downwards."
+ },
+ {
+  "id": "G1",
+  "title": "Uprights",
+  "tag": "2 times",
+  "need": [
+   "2 x rig upright",
+   "4 x M3 insert",
+   "2 x 623 bearing"
+  ],
+  "img": "g1",
+  "text": "Set two M3 inserts into the foot of each upright from below with the soldering iron (about 230 degrees C for PETG, no force). Push a 623 bearing into the round seat at the top with your thumb: it must stop flush and its inner ring must still turn."
+ },
+ {
+  "id": "G2",
+  "title": "Cradle",
+  "tag": "",
+  "need": [
+   "1 x rig cradle",
+   "3 x M3 insert",
+   "1 x TPU pad",
+   "1 x M3 x 16"
+  ],
+  "img": "g2",
+  "text": "One insert into each end of the cradle, one into its underside. Stick the TPU pad on the seat. The M3 x 16 screw in the underside insert is the ballast: screwed in or out, it trims the cradle so the drone hangs level."
+ },
+ {
+  "id": "G3",
+  "title": "Base, uprights, cradle",
+  "tag": "",
+  "need": [
+   "1 x rig base",
+   "4 x M3 x 8",
+   "2 x M3 x 12"
+  ],
+  "img": "g3",
+  "text": "Screw one upright to the base from below. Hold the cradle between the uprights and pass an M3 x 12 through each bearing into the cradle's end insert, then screw the second upright down. The cradle must swing freely and come to rest level. Clamp the base to the bench."
+ },
+ {
+  "id": "G4",
+  "title": "Drone on the rig",
+  "tag": "propellers still off",
+  "need": [
+   "1 x strap"
+  ],
+  "img": "g4",
+  "text": "Seat the drone on the pad, nose along the axle or across it as the bench test asks, and pass the strap over the board and under the cradle. The strap must not press on a part, a wire or the DevKit, and no propeller disc may reach it. Tug the drone: it must not shift."
+ }
+]
