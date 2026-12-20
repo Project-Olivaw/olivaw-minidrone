@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Olivaw Minidrone",
+    "slug": "olivaw-minidrone",
+    "version": "0.1.0",
+    "orientation": "landscape",
+    "icon": "./assets/images/icon.png",
+    "scheme": "olivawminidrone",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#14171C",
+    "primaryColor": "#E8843A",
+    "ios": {
+      "bundleIdentifier": "com.projectolivaw.minidrone",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDisplayName": "Olivaw Minidrone",
+        "NSLocalNetworkUsageDescription": "Olivaw Minidrone talks to your drone over its own Wi-Fi network."
+      }
+    },
+    "android": {
+      "package": "com.projectolivaw.minidrone",
+      "adaptiveIcon": {
+        "backgroundColor": "#14171C",
+        "foregroundImage": "./assets/images/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#14171C",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
