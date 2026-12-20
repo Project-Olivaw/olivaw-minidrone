@@ -8,7 +8,8 @@
 //!     |                                                               | battery critical
 //!     +---- ramp finished / stop / tilt / IMU lost ---- Failsafe <----+
 //!  Disarmed <---- time is up / stop / session expired ---- MotorTest
-//!                 (from Disarmed only, and only with "propellers are off" confirmed)
+//!                 (from Disarmed only, and only with the token of the ground station that
+//!                  last confirmed "propellers are off")
 //! ```
 
 use drone_control::Setpoint;
@@ -74,7 +75,9 @@ pub struct Supervisor {
     test: (u8, u16, u32),
     battery_critical_since: Option<u32>,
     calibrated: bool,
-    props_off: bool,
+    /// The propellers-off token in force; zero when nobody holds one.
+    token: u16,
+    tokens_issued: u16,
     last_frame_ms: Option<u32>,
 }
 
@@ -100,7 +103,8 @@ impl Supervisor {
             test: (0, 0, 0),
             battery_critical_since: None,
             calibrated: false,
-            props_off: false,
+            token: 0,
+            tokens_issued: 0,
             last_frame_ms: None,
         }
     }
@@ -129,9 +133,36 @@ impl Supervisor {
         self.throttle_cap_permille
     }
 
-    /// True while "the propellers are off" stands confirmed.
+    /// True while some ground station holds a propellers-off token.
     pub const fn props_off(&self) -> bool {
-        self.props_off
+        self.token != 0
+    }
+
+    /// The propellers-off token in force (zero: none). Given only to the ground station that
+    /// confirmed, in the answer to its confirmation.
+    pub const fn token(&self) -> u16 {
+        self.token
+    }
+
+    /// The motor a running test drives and the milliseconds it has left.
+    pub fn test_status(&self, now_ms: u32) -> Option<(u8, u16)> {
+        let (motor, _, until) = self.test;
+        let left = until.wrapping_sub(now_ms);
+        (self.state == State::MotorTest && left <= p::MOTOR_TEST_MAX_MS).then_some((motor, left as u16))
+    }
+
+    /// A token that is not zero and not the one in force. It only has to tell one
+    /// confirmation from the next; it is not a secret.
+    fn issue_token(&mut self, now_ms: u32) -> u16 {
+        self.tokens_issued = self.tokens_issued.wrapping_add(1);
+        let mixed = u32::from(self.tokens_issued)
+            .wrapping_mul(40_503)
+            .wrapping_add(now_ms.wrapping_mul(2_654_435_761) >> 16);
+        let mut token = mixed as u16;
+        while token == 0 || token == self.token {
+            token = token.wrapping_add(1);
+        }
+        token
     }
 
     /// True while setpoints are arriving.
@@ -190,7 +221,8 @@ impl Supervisor {
                 motor,
                 duty_permille,
                 duration_ms,
-            } => Some(self.try_motor_test(motor, duty_permille, duration_ms, obs.now_ms)),
+                token,
+            } => Some(self.try_motor_test(token, motor, duty_permille, duration_ms, obs.now_ms)),
             Command::ThrottleCap { permille } => {
                 if permille > 1000 {
                     return Some(AckCode::BadValue);
@@ -203,7 +235,12 @@ impl Supervisor {
                 if confirmed && matches!(self.state, State::Armed | State::Failsafe) {
                     return Some(AckCode::Armed);
                 }
-                self.props_off = confirmed;
+                // a new confirmation replaces the token given before: one ground station at a time
+                self.token = if confirmed {
+                    self.issue_token(obs.now_ms)
+                } else {
+                    0
+                };
                 if !confirmed && self.state == State::MotorTest {
                     self.state = State::Disarmed; // taking the confirmation back stops a running test
                 }
@@ -216,13 +253,20 @@ impl Supervisor {
         }
     }
 
-    fn try_motor_test(&mut self, motor: u8, duty_permille: u16, duration_ms: u16, now_ms: u32) -> AckCode {
+    fn try_motor_test(
+        &mut self,
+        token: u16,
+        motor: u8,
+        duty_permille: u16,
+        duration_ms: u16,
+        now_ms: u32,
+    ) -> AckCode {
         match self.state {
             State::Armed => return AckCode::Armed,
             State::Failsafe => return AckCode::Busy,
             State::Disarmed | State::MotorTest | State::Calibrating => {}
         }
-        if !self.props_off {
+        if self.token == 0 || token != self.token {
             return AckCode::PropsNotConfirmed;
         }
         if motor > 3 || duration_ms == 0 || duty_permille > p::MOTOR_TEST_MAX_PERMILLE {
@@ -263,7 +307,7 @@ impl Supervisor {
         self.state = State::Armed;
         self.battery_critical_since = None;
         // arming means propellers: whoever tests motors next has to confirm again
-        self.props_off = false;
+        self.token = 0;
         AckCode::Ok
     }
 
@@ -272,7 +316,7 @@ impl Supervisor {
             .last_frame_ms
             .is_some_and(|t| now.wrapping_sub(t) <= p::SESSION_TIMEOUT_MS);
         if !alive {
-            self.props_off = false;
+            self.token = 0;
             if self.state == State::MotorTest {
                 self.state = State::Disarmed;
             }

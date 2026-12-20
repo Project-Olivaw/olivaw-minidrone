@@ -4,7 +4,7 @@ use drone_control::math::norm;
 use drone_control::{Cascade, Mahony, Quat};
 use mini_imu::{RawSample, to_body};
 use mini_params as p;
-use mini_proto::{Ack, AckCode, Info, Param, State};
+use mini_proto::{Ack, AckCode, Info, Param, State, Token};
 
 use crate::calib::{GyroCalibrator, LevelCalibrator, LevelResult};
 use crate::commands::T_CALIBRATE;
@@ -34,6 +34,8 @@ pub enum Outcome {
     Info(Info),
     /// A parameter value.
     Param(Param),
+    /// The propellers-off token, for the ground station that confirmed.
+    Token(Token),
 }
 
 /// The whole flight controller.
@@ -57,6 +59,7 @@ pub struct Core {
     pub(crate) duty_permille: [u16; 4],
     pub(crate) observed: Observed,
     pub(crate) timing_us: (u16, u16),
+    pub(crate) ticks: u32,
     pub(crate) who_am_i: u8,
     pub(crate) board: u8,
     pub(crate) reply_seq: u16,
@@ -105,6 +108,7 @@ impl Core {
                 vbat_mv: None,
             },
             timing_us: (0, 0),
+            ticks: 0,
             who_am_i: 0,
             board: 0,
             reply_seq: 0,
@@ -182,6 +186,7 @@ impl Core {
 
     /// One control tick, every `mini_params::LOOP_PERIOD_US`: the duty of M1 to M4 in thousandths.
     pub fn tick(&mut self, inputs: &Inputs) -> [u16; 4] {
+        self.ticks = self.ticks.wrapping_add(1);
         self.sense(inputs);
         let drive = self.supervisor.tick(&self.observed);
         self.duty_permille = match drive {

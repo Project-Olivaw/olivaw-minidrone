@@ -121,7 +121,7 @@ fn stop_always_works_and_takes_effect_at_once() {
     // in a motor test
     let mut b = Bench::new();
     b.confirm_props_off();
-    assert_eq!(b.send(common::test(1, 200, 2000)), AckCode::Ok);
+    assert_eq!(b.test(1, 200, 2000), AckCode::Ok);
     assert_eq!(*b.run(100).last().unwrap(), [0, 200, 0, 0]);
     b.send(Command::Stop);
     assert_eq!(b.core.duty_permille(), [0; 4]);

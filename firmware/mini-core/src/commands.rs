@@ -2,7 +2,7 @@
 
 use drone_control::Cascade;
 use mini_params as p;
-use mini_proto::{Ack, AckCode, Command, Param, ParamId, Reply, State, decode_command, encode_reply};
+use mini_proto::{Ack, AckCode, Command, Param, ParamId, Reply, State, Token, decode_command, encode_reply};
 
 use crate::calib::{GyroCalibrator, LevelCalibrator};
 use crate::core::{Core, Outcome};
@@ -97,9 +97,14 @@ impl Core {
                 if matches!(other, Command::Stop) {
                     self.level = None; // a stop also abandons a calibration in progress
                 }
-                self.supervisor
-                    .command(other, &obs)
-                    .map_or(Outcome::Silent, Outcome::Ack)
+                match (other, self.supervisor.command(other, &obs)) {
+                    // an accepted confirmation is answered with the token, to this sender only
+                    (Command::PropsOff { confirmed: true }, Some(AckCode::Ok)) => Outcome::Token(Token {
+                        command_seq: seq,
+                        token: self.supervisor.token(),
+                    }),
+                    (_, answer) => answer.map_or(Outcome::Silent, Outcome::Ack),
+                }
             }
         };
         if self.supervisor.is_disarmed() {
@@ -131,6 +136,7 @@ impl Core {
             }),
             Outcome::Info(info) => Reply::Info(info),
             Outcome::Param(param) => Reply::Param(param),
+            Outcome::Token(token) => Reply::Token(token),
         };
         let seq = self.next_seq();
         encode_reply(seq, &answer, reply)

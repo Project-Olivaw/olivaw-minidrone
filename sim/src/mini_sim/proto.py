@@ -12,7 +12,9 @@ ARM_KEY = 0xA55A
 PROPS_OFF_KEY = 0x0FF5
 (T_SETPOINT, T_ARM, T_STOP, T_MOTOR_TEST, T_THROTTLE_CAP, T_PING, T_PROPS_OFF, T_CALIBRATE, T_GET_INFO, T_SET_PARAM,
  T_GET_PARAM) = range(0x01, 0x0C)
-T_TELEMETRY, T_ACK, T_INFO, T_PARAM = 0x81, 0x82, 0x83, 0x84
+T_TELEMETRY, T_ACK, T_INFO, T_PARAM, T_TOKEN, T_STATUS = 0x81, 0x82, 0x83, 0x84, 0x85, 0x86
+PROTO_VERSION = 2
+NO_MOTOR = 0xFF
 STATES = ["calibrating", "disarmed", "armed", "failsafe", "motor_test"]
 REASONS = ["boot", "command", "link_loss", "tilt", "imu_fault", "battery"]
 ACK_CODES = ["ok", "calibrating", "throttle_high", "not_level", "moving", "imu_fault", "battery_low", "no_setpoint",
@@ -24,6 +26,7 @@ CAL_GYRO, CAL_LEVEL = 1, 2
 _TELEMETRY = struct.Struct("<IBBB3h3h3h3h3h4HHHHH")
 _INFO = struct.Struct("<B3BBBHHH")
 _PARAM = struct.Struct("<Bfff")
+_STATUS = struct.Struct("<IIBH")
 
 
 def crc16(data: bytes) -> int:
@@ -72,7 +75,13 @@ def stop(seq: int) -> bytes:
     return frame(T_STOP, seq)
 
 
-def motor_test(seq: int, motor: int, duty_permille: int, duration_ms: int) -> bytes:
+def motor_test(seq: int, motor: int, duty_permille: int, duration_ms: int, token: int) -> bytes:
+    """`token` is what the drone answered to props_off(True): see Token."""
+    return frame(T_MOTOR_TEST, seq, struct.pack("<BHHH", motor, duty_permille, duration_ms, token))
+
+
+def motor_test_v1(seq: int, motor: int, duty_permille: int, duration_ms: int) -> bytes:
+    """The protocol 1 layout, without a token. Still decoded, always refused."""
     return frame(T_MOTOR_TEST, seq, struct.pack("<BHH", motor, duty_permille, duration_ms))
 
 
@@ -148,7 +157,21 @@ class Param:
     max: float
 
 
-Reply = Telemetry | Ack | Info | Param
+@dataclass(frozen=True)
+class Token:
+    command_seq: int
+    token: int
+
+
+@dataclass(frozen=True)
+class Status:
+    ms: int
+    ticks: int
+    test_motor: int
+    test_left_ms: int
+
+
+Reply = Telemetry | Ack | Info | Param | Token | Status
 
 
 def telemetry(seq: int, t: Telemetry) -> bytes:
@@ -169,6 +192,14 @@ def info(seq: int, i: Info) -> bytes:
 
 def param(seq: int, p: Param) -> bytes:
     return frame(T_PARAM, seq, _PARAM.pack(PARAMS.index(p.id), p.value, p.min, p.max))
+
+
+def token(seq: int, t: Token) -> bytes:
+    return frame(T_TOKEN, seq, struct.pack("<HH", t.command_seq, t.token))
+
+
+def status(seq: int, s: Status) -> bytes:
+    return frame(T_STATUS, seq, _STATUS.pack(s.ms, s.ticks, s.test_motor, s.test_left_ms))
 
 
 def decode_reply(data: bytes) -> tuple[int, Reply]:
@@ -192,6 +223,10 @@ def decode_reply(data: bytes) -> tuple[int, Reply]:
     if frame_type == T_PARAM and len(payload) == _PARAM.size:
         i, value, lo, hi = _PARAM.unpack(payload)
         return seq, Param(PARAMS[i], value, lo, hi)
+    if frame_type == T_TOKEN and len(payload) == 4:
+        return seq, Token(*struct.unpack("<HH", payload))
+    if frame_type == T_STATUS and len(payload) == _STATUS.size:
+        return seq, Status(*_STATUS.unpack(payload))
     raise ValueError(f"unknown frame type 0x{frame_type:02x} or wrong length")
 
 
@@ -208,13 +243,20 @@ def fixture() -> list[dict]:
     a = Ack(T_MOTOR_TEST, 7, "props_not_confirmed")
     i = Info(1, (0, 1, 0), 0, 0x70, 300, 3000, 500)
     pv = Param("rate_kp", 30.5, 7.5, 120.0)
+    tok = Token(12, 0x5A17)
+    running = Status(123456, 61728, 2, 640)
+    quiet = Status(0, 0, NO_MOTOR, 0)
     return [
         _case("setpoint", "command", setpoint(1, 420, -1500, 250, -900),
               {"seq": 1, "throttle_permille": 420, "roll_cdeg": -1500, "pitch_cdeg": 250, "yaw_rate_ddps": -900}),
         _case("arm", "command", arm(7), {"seq": 7}),
         _case("stop", "command", stop(65535), {"seq": 65535}),
         _case("stop_seq_zero", "command", stop(0), {"seq": 0}),
-        _case("motor_test", "command", motor_test(9, 2, 150, 1000), {"seq": 9, "motor": 2, "duty_permille": 150, "duration_ms": 1000}),
+        # the protocol 1 layout, bytes unchanged: decoders still accept it (token 0), encoders no longer produce it
+        _case("motor_test", "legacy_command", motor_test_v1(9, 2, 150, 1000),
+              {"seq": 9, "motor": 2, "duty_permille": 150, "duration_ms": 1000, "token": 0}),
+        _case("motor_test_token", "command", motor_test(19, 2, 150, 1000, 0x5A17),
+              {"seq": 19, "motor": 2, "duty_permille": 150, "duration_ms": 1000, "token": 0x5A17}),
         _case("throttle_cap", "command", throttle_cap(10, 300), {"seq": 10, "permille": 300}),
         _case("ping", "command", ping(11), {"seq": 11}),
         _case("props_off", "command", props_off(12, True), {"seq": 12, "confirmed": True}),
@@ -229,4 +271,7 @@ def fixture() -> list[dict]:
         _case("ack", "reply", ack(3, a), {"seq": 3, **asdict(a)}),
         _case("info", "reply", info(4, i), {"seq": 4, **asdict(i)}),
         _case("param", "reply", param(5, pv), {"seq": 5, **asdict(pv)}),
+        _case("token", "reply", token(6, tok), {"seq": 6, **asdict(tok)}),
+        _case("status", "reply", status(501, running), {"seq": 501, **asdict(running)}),
+        _case("status_idle", "reply", status(1, quiet), {"seq": 1, **asdict(quiet)}),
     ]

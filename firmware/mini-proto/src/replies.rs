@@ -1,12 +1,19 @@
 //! Drone to ground station: telemetry, acknowledgements, information and parameter values.
 
-use crate::frames::{DecodeError, ParamId};
+use crate::codes::{AckCode, Reason, State};
+use crate::frames::DecodeError;
+use crate::param_id::ParamId;
 use crate::wire::{Reader, Writer, expect_len, open};
 
 const T_TELEMETRY: u8 = 0x81;
 const T_ACK: u8 = 0x82;
 const T_INFO: u8 = 0x83;
 const T_PARAM: u8 = 0x84;
+const T_TOKEN: u8 = 0x85;
+const T_STATUS: u8 = 0x86;
+
+/// [`Status::test_motor`] when no motor test is running.
+pub const NO_MOTOR: u8 = 0xFF;
 
 /// Telemetry flag: the mixer had to scale a demand.
 pub const FLAG_SATURATED: u8 = 1 << 0;
@@ -16,7 +23,8 @@ pub const FLAG_LINK: u8 = 1 << 1;
 pub const FLAG_IMU_OK: u8 = 1 << 2;
 /// Telemetry flag: the battery is under the low threshold.
 pub const FLAG_BATTERY_LOW: u8 = 1 << 3;
-/// Telemetry flag: "propellers are off" is confirmed for this session.
+/// Telemetry flag: SOME ground station holds a propellers-off token. It does not say that
+/// yours does: only the [`Token`] you were given lets you run a motor test.
 pub const FLAG_PROPS_OFF: u8 = 1 << 4;
 /// Telemetry flag: the gyro bias is known.
 pub const FLAG_GYRO_CALIBRATED: u8 = 1 << 5;
@@ -24,85 +32,6 @@ pub const FLAG_GYRO_CALIBRATED: u8 = 1 << 5;
 pub const FLAG_LEVEL_CALIBRATED: u8 = 1 << 6;
 /// Telemetry flag: a battery is measured (the reading is above the "present" threshold).
 pub const FLAG_BATTERY_PRESENT: u8 = 1 << 7;
-
-/// The flight controller's state.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-pub enum State {
-    /// Waiting for a calibration to finish.
-    Calibrating = 0,
-    /// Motors off.
-    Disarmed = 1,
-    /// Flying.
-    Armed = 2,
-    /// Level, thrust ramping to zero.
-    Failsafe = 3,
-    /// A bench motor test is running.
-    MotorTest = 4,
-}
-
-/// Why the drone last left the armed state.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-pub enum Reason {
-    /// It has not been armed since boot.
-    Boot = 0,
-    /// A stop command.
-    Command = 1,
-    /// No setpoint for too long.
-    LinkLoss = 2,
-    /// Tilted past the limit.
-    Tilt = 3,
-    /// The IMU stopped answering.
-    ImuFault = 4,
-    /// The battery reached the critical voltage.
-    Battery = 5,
-}
-
-/// Answer to a command.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-pub enum AckCode {
-    /// Done.
-    Ok = 0,
-    /// Refused: a calibration has not finished.
-    Calibrating = 1,
-    /// Refused: the throttle is not low.
-    ThrottleHigh = 2,
-    /// Refused: not level.
-    NotLevel = 3,
-    /// Refused: moving.
-    Moving = 4,
-    /// Refused: the IMU is not answering.
-    ImuFault = 5,
-    /// Refused: battery low.
-    BatteryLow = 6,
-    /// Refused: no setpoint is arriving.
-    NoSetpoint = 7,
-    /// Refused: not possible in the current state.
-    Busy = 8,
-    /// Refused: a value is out of range.
-    BadValue = 9,
-    /// Refused: nobody confirmed that the propellers are off.
-    PropsNotConfirmed = 10,
-    /// Refused: the drone is armed.
-    Armed = 11,
-}
-
-macro_rules! from_u8 {
-    ($ty:ident: $($v:literal => $name:ident),+) => {
-        impl $ty {
-            /// From the wire.
-            pub const fn from_u8(v: u8) -> Option<Self> {
-                match v { $($v => Some(Self::$name),)+ _ => None }
-            }
-        }
-    };
-}
-from_u8!(State: 0 => Calibrating, 1 => Disarmed, 2 => Armed, 3 => Failsafe, 4 => MotorTest);
-from_u8!(Reason: 0 => Boot, 1 => Command, 2 => LinkLoss, 3 => Tilt, 4 => ImuFault, 5 => Battery);
-from_u8!(AckCode: 0 => Ok, 1 => Calibrating, 2 => ThrottleHigh, 3 => NotLevel, 4 => Moving, 5 => ImuFault,
-    6 => BatteryLow, 7 => NoSetpoint, 8 => Busy, 9 => BadValue, 10 => PropsNotConfirmed, 11 => Armed);
 
 /// An acknowledgement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -180,6 +109,32 @@ pub struct Telemetry {
     pub period_us: u16,
 }
 
+/// The answer to an accepted `PropsOff { confirmed: true }`: the token this ground station
+/// must put in its motor tests. It dies when another confirmation is accepted, when the
+/// confirmation is taken back, when the drone arms, and when no valid frame arrives for the
+/// session timeout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Token {
+    /// Sequence number of the `PropsOff` command answered.
+    pub command_seq: u16,
+    /// The token, never zero.
+    pub token: u16,
+}
+
+/// Sent after every telemetry frame (protocol 2): what does not fit the telemetry frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Status {
+    /// Milliseconds since boot, the same clock as [`Telemetry::ms`].
+    pub ms: u32,
+    /// Control ticks since boot (wraps). Two frames give the measured mean loop rate:
+    /// `(ticks_b - ticks_a) * 1000 / (ms_b - ms_a)`.
+    pub ticks: u32,
+    /// The motor a running test drives, 0 = M1 .. 3 = M4, or [`NO_MOTOR`].
+    pub test_motor: u8,
+    /// Milliseconds until the running test ends (0 when none runs).
+    pub test_left_ms: u16,
+}
+
 /// Anything the drone sends.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Reply {
@@ -191,6 +146,10 @@ pub enum Reply {
     Info(Info),
     /// A gain.
     Param(Param),
+    /// The propellers-off session token.
+    Token(Token),
+    /// Loop count and motor test progress.
+    Status(Status),
 }
 
 /// Write a reply frame. Returns its length, or 0 if `buf` is too short.
@@ -242,6 +201,20 @@ pub fn encode_reply(seq: u16, reply: &Reply, buf: &mut [u8]) -> usize {
             w.f32(p.value);
             w.f32(p.min);
             w.f32(p.max);
+            w.finish()
+        }
+        Reply::Token(t) => {
+            let mut w = Writer::start(buf, T_TOKEN, seq);
+            w.u16(t.command_seq);
+            w.u16(t.token);
+            w.finish()
+        }
+        Reply::Status(s) => {
+            let mut w = Writer::start(buf, T_STATUS, seq);
+            w.u32(s.ms);
+            w.u32(s.ticks);
+            w.u8(s.test_motor);
+            w.u16(s.test_left_ms);
             w.finish()
         }
     }
@@ -305,6 +278,22 @@ pub fn decode_reply(frame: &[u8]) -> Result<(u16, Reply), DecodeError> {
                 value: r.f32(),
                 min: r.f32(),
                 max: r.f32(),
+            })
+        }
+        T_TOKEN => {
+            expect_len(p, 4)?;
+            Reply::Token(Token {
+                command_seq: r.u16(),
+                token: r.u16(),
+            })
+        }
+        T_STATUS => {
+            expect_len(p, 11)?;
+            Reply::Status(Status {
+                ms: r.u32(),
+                ticks: r.u32(),
+                test_motor: r.u8(),
+                test_left_ms: r.u16(),
             })
         }
         _ => return Err(DecodeError::Type),

@@ -115,23 +115,32 @@ def test_rig():
 
 
 def test_bench_motor_test_over_the_wire():
-    """The bench path, with the bytes the desktop app sends: no confirmation, no spin."""
+    """The bench path, with the bytes a ground station sends: no confirmation, no spin; and the
+    confirmation is a token that the motor test has to carry (protocol 2)."""
     from mini_sim import proto
 
     with sitl.Sitl(FreeBody(P)) as s:
         s.run(0.1)
-        assert s.send(proto.motor_test(s.next_seq(), 0, 150, 500)).code == "props_not_confirmed"
+        assert s.send(proto.motor_test(s.next_seq(), 0, 150, 500, 0x1234)).code == "props_not_confirmed"
         s.run(0.1)
         assert all(d == (0, 0, 0, 0) for d in s.log.duty)
-        assert s.send(proto.props_off(s.next_seq(), True)).code == "ok"
-        assert s.send(proto.motor_test(s.next_seq(), 4, 150, 500)).code == "bad_value"
-        assert s.send(proto.motor_test(s.next_seq(), 0, P["safety"]["motor_test_max_permille"] + 1, 500)).code == "bad_value"
-        assert s.send(proto.motor_test(s.next_seq(), 3, 150, 500)).code == "ok"
+        seq = s.next_seq()
+        assert s.send(proto.props_off(seq, True)) is None, "an accepted confirmation is answered with a token"
+        assert isinstance(s.last_reply, proto.Token) and s.last_reply.command_seq == seq
+        token = s.last_reply.token
+        assert token != 0
+        # the protocol 1 frame (no token) and a wrong token: refused
+        assert s.send(proto.motor_test_v1(s.next_seq(), 3, 150, 500)).code == "props_not_confirmed"
+        assert s.send(proto.motor_test(s.next_seq(), 3, 150, 500, token ^ 1)).code == "props_not_confirmed"
+        assert s.send(proto.motor_test(s.next_seq(), 4, 150, 500, token)).code == "bad_value"
+        too_much = P["safety"]["motor_test_max_permille"] + 1
+        assert s.send(proto.motor_test(s.next_seq(), 0, too_much, 500, token)).code == "bad_value"
+        assert s.send(proto.motor_test(s.next_seq(), 3, 150, 500, token)).code == "ok"
         s.run(0.4)
         assert s.log.duty[-1] == (0, 0, 0, 150) and s.log.state[-1] == "motor_test"
         s.run(0.2)
         assert s.log.duty[-1] == (0, 0, 0, 0)
-        s.send(proto.motor_test(s.next_seq(), 1, 150, 2000))
+        s.send(proto.motor_test(s.next_seq(), 1, 150, 2000, token))
         s.run(0.1)
         s.stop()
         assert s.tick()["duty"] == [0, 0, 0, 0]

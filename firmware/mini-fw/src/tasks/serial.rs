@@ -68,6 +68,11 @@ pub async fn run(core: &'static SharedCore, mut rx: SerialRx) {
                     encode_reply(seq, &Reply::Telemetry(c.telemetry()), &mut reply)
                 });
                 send(&reply[..len]);
+                let len = with_core(core, |c| {
+                    let seq = c.telemetry_seq();
+                    encode_reply(seq, &Reply::Status(c.status()), &mut reply)
+                });
+                send(&reply[..len]);
             }
         }
     }

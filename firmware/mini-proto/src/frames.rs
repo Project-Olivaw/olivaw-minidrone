@@ -1,5 +1,6 @@
 //! Ground station to drone: the commands.
 
+use crate::param_id::ParamId;
 use crate::wire::{Reader, Writer, expect_len, open};
 
 /// First byte of every frame.
@@ -23,62 +24,6 @@ pub(crate) const T_GET_INFO: u8 = 0x09;
 pub(crate) const T_SET_PARAM: u8 = 0x0A;
 pub(crate) const T_GET_PARAM: u8 = 0x0B;
 
-/// A value that can be read, and changed while disarmed: the loop gains and the level trim.
-/// Values live in RAM: a reboot restores the designed gains and a zero trim.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-pub enum ParamId {
-    /// Roll and pitch rate loop, proportional.
-    RateKp = 0,
-    /// Roll and pitch rate loop, integral.
-    RateKi = 1,
-    /// Roll and pitch rate loop, derivative.
-    RateKd = 2,
-    /// Angle loop.
-    AngleKp = 3,
-    /// Yaw rate loop, proportional.
-    YawKp = 4,
-    /// Yaw rate loop, integral.
-    YawKi = 5,
-    /// Level trim, body x, g: what a level calibration found.
-    AccelTrimX = 6,
-    /// Level trim, body y, g.
-    AccelTrimY = 7,
-    /// Level trim, body z, g.
-    AccelTrimZ = 8,
-}
-
-impl ParamId {
-    /// Every parameter, in id order.
-    pub const ALL: [Self; 9] = [
-        Self::RateKp,
-        Self::RateKi,
-        Self::RateKd,
-        Self::AngleKp,
-        Self::YawKp,
-        Self::YawKi,
-        Self::AccelTrimX,
-        Self::AccelTrimY,
-        Self::AccelTrimZ,
-    ];
-
-    /// From the wire.
-    pub const fn from_u8(v: u8) -> Option<Self> {
-        match v {
-            0 => Some(Self::RateKp),
-            1 => Some(Self::RateKi),
-            2 => Some(Self::RateKd),
-            3 => Some(Self::AngleKp),
-            4 => Some(Self::YawKp),
-            5 => Some(Self::YawKi),
-            6 => Some(Self::AccelTrimX),
-            7 => Some(Self::AccelTrimY),
-            8 => Some(Self::AccelTrimZ),
-            _ => None,
-        }
-    }
-}
-
 /// Ground station to drone.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Command {
@@ -98,7 +43,8 @@ pub enum Command {
     /// Motors off, now, from any state.
     Stop,
     /// Bench only: spin ONE motor at a fixed duty for a short time. Refused when armed and
-    /// refused unless [`Command::PropsOff`] confirmed the propellers are off in this session.
+    /// refused unless it carries the token the drone gave THIS ground station in answer to its
+    /// [`Command::PropsOff`] (protocol 2).
     MotorTest {
         /// Which motor: 0 = M1 (front right), 1 = M2 (rear right), 2 = M3 (rear left), 3 = M4 (front left).
         motor: u8,
@@ -106,6 +52,9 @@ pub enum Command {
         duty_permille: u16,
         /// How long, milliseconds.
         duration_ms: u16,
+        /// The session token from [`crate::Token`]. Zero is never a valid token; a frame in the
+        /// protocol 1 layout (no token) decodes to zero and is refused.
+        token: u16,
     },
     /// Limit the throttle (tethered tests).
     ThrottleCap {
@@ -115,6 +64,8 @@ pub enum Command {
     /// Ask for an acknowledgement.
     Ping,
     /// The person at the bench states that the propellers are off (or takes it back).
+    /// `confirmed: true` is answered with a [`crate::Token`] frame, not an acknowledgement,
+    /// when it is accepted; each one replaces the token given before.
     PropsOff {
         /// True: propellers are off. False: clear the confirmation.
         confirmed: bool,
@@ -183,11 +134,13 @@ pub fn encode_command(seq: u16, command: &Command, buf: &mut [u8]) -> usize {
             motor,
             duty_permille,
             duration_ms,
+            token,
         } => {
             let mut w = Writer::start(buf, T_MOTOR_TEST, seq);
             w.u8(motor);
             w.u16(duty_permille);
             w.u16(duration_ms);
+            w.u16(token);
             w.finish()
         }
         Command::ThrottleCap { permille } => {
@@ -252,11 +205,16 @@ pub fn decode_command(frame: &[u8]) -> Result<(u16, u8, Command), DecodeError> {
             Command::Stop
         }
         T_MOTOR_TEST => {
-            expect_len(p, 5)?;
+            // 7 bytes since protocol 2; the 5 byte layout of protocol 1 has no token
+            let legacy = p.len() == 5;
+            if !legacy {
+                expect_len(p, 7)?;
+            }
             Command::MotorTest {
                 motor: r.u8(),
                 duty_permille: r.u16(),
                 duration_ms: r.u16(),
+                token: if legacy { 0 } else { r.u16() },
             }
         }
         T_THROTTLE_CAP => {

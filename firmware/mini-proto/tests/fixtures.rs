@@ -3,8 +3,8 @@
 #![allow(clippy::pedantic, missing_docs, clippy::unwrap_used, clippy::expect_used)]
 
 use mini_proto::{
-    Ack, AckCode, Command, Info, MAX_FRAME, Param, ParamId, Reason, Reply, State, Telemetry, decode_command,
-    decode_reply, encode_command, encode_reply, stream,
+    Ack, AckCode, Command, Info, MAX_FRAME, Param, ParamId, Reason, Reply, State, Status, Telemetry, Token,
+    decode_command, decode_reply, encode_command, encode_reply, stream,
 };
 use serde_json::Value;
 
@@ -98,10 +98,11 @@ fn command(name: &str, f: &Value) -> Command {
         },
         "arm" => Command::Arm,
         "stop" | "stop_seq_zero" => Command::Stop,
-        "motor_test" => Command::MotorTest {
+        "motor_test" | "motor_test_token" => Command::MotorTest {
             motor: int(&f["motor"]),
             duty_permille: int(&f["duty_permille"]),
             duration_ms: int(&f["duration_ms"]),
+            token: int(&f["token"]),
         },
         "throttle_cap" => Command::ThrottleCap {
             permille: int(&f["permille"]),
@@ -169,6 +170,16 @@ fn reply(name: &str, f: &Value) -> Reply {
             min: f["min"].as_f64().unwrap() as f32,
             max: f["max"].as_f64().unwrap() as f32,
         }),
+        "token" => Reply::Token(Token {
+            command_seq: int(&f["command_seq"]),
+            token: int(&f["token"]),
+        }),
+        "status" | "status_idle" => Reply::Status(Status {
+            ms: int(&f["ms"]),
+            ticks: int(&f["ticks"]),
+            test_motor: int(&f["test_motor"]),
+            test_left_ms: int(&f["test_left_ms"]),
+        }),
         other => panic!("fixture reply {other} is not covered by this test"),
     }
 }
@@ -176,13 +187,20 @@ fn reply(name: &str, f: &Value) -> Reply {
 #[test]
 fn every_fixture_frame_encodes_and_decodes_to_the_same_bytes() {
     let cases = fixture();
-    assert!(cases.len() >= 19);
+    assert!(cases.len() >= 23);
     for case in &cases {
         let name = case["name"].as_str().unwrap();
         let (bytes, f) = (unhex(case["hex"].as_str().unwrap()), &case["fields"]);
         let seq: u16 = int(&f["seq"]);
         let mut buf = [0u8; MAX_FRAME];
         let n = match case["kind"].as_str().unwrap() {
+            // a layout of an older protocol version: still decoded, no longer produced
+            "legacy_command" => {
+                let (got_seq, _, got) = decode_command(&bytes).unwrap();
+                assert_eq!((got_seq, got), (seq, command(name, f)), "{name}: decode");
+                buf[..bytes.len()].copy_from_slice(&bytes);
+                bytes.len()
+            }
             "command" => {
                 let c = command(name, f);
                 let (got_seq, _, got) = decode_command(&bytes).unwrap();
@@ -220,6 +238,6 @@ fn the_fixture_covers_every_command_and_reply_type() {
         .iter()
         .map(|c| unhex(c["hex"].as_str().unwrap())[1])
         .collect();
-    let all: Vec<u8> = (0x01..=0x0B).chain(0x81..=0x84).collect();
+    let all: Vec<u8> = (0x01..=0x0B).chain(0x81..=0x86).collect();
     assert_eq!(types.into_iter().collect::<Vec<_>>(), all);
 }

@@ -3,7 +3,7 @@
 use mini_params as p;
 use mini_proto::{
     FLAG_BATTERY_LOW, FLAG_BATTERY_PRESENT, FLAG_GYRO_CALIBRATED, FLAG_IMU_OK, FLAG_LEVEL_CALIBRATED,
-    FLAG_LINK, FLAG_PROPS_OFF, FLAG_SATURATED, Info, PROTO_VERSION, Telemetry,
+    FLAG_LINK, FLAG_PROPS_OFF, FLAG_SATURATED, Info, NO_MOTOR, PROTO_VERSION, Status, Telemetry,
 };
 
 use crate::config::FW_VERSION;
@@ -42,6 +42,19 @@ impl Core {
             motor_test_max_permille: p::MOTOR_TEST_MAX_PERMILLE,
             motor_test_max_ms: p::MOTOR_TEST_MAX_MS as u16,
             loop_hz: p::LOOP_HZ as u16,
+        }
+    }
+
+    /// The frame that follows every telemetry frame: the tick count (two of them give the
+    /// measured mean loop rate) and the progress of a motor test.
+    pub fn status(&self) -> Status {
+        let now_ms = self.observed.now_ms;
+        let (test_motor, test_left_ms) = self.supervisor.test_status(now_ms).unwrap_or((NO_MOTOR, 0));
+        Status {
+            ms: now_ms,
+            ticks: self.ticks,
+            test_motor,
+            test_left_ms,
         }
     }
 

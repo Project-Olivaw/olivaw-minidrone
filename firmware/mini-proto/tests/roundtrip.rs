@@ -2,8 +2,8 @@
 #![allow(clippy::pedantic, missing_docs, clippy::unwrap_used)]
 
 use mini_proto::{
-    Ack, AckCode, Command, DecodeError, Info, MAX_FRAME, Param, ParamId, Reason, Reply, State, Telemetry,
-    decode_command, decode_reply, encode_command, encode_reply,
+    Ack, AckCode, Command, DecodeError, Info, MAX_FRAME, NO_MOTOR, Param, ParamId, Reason, Reply, State,
+    Status, Telemetry, Token, decode_command, decode_reply, encode_command, encode_reply,
 };
 
 fn commands() -> Vec<Command> {
@@ -20,6 +20,7 @@ fn commands() -> Vec<Command> {
             motor: 3,
             duty_permille: 150,
             duration_ms: 1000,
+            token: 0xBEEF,
         },
         Command::ThrottleCap { permille: 300 },
         Command::Ping,
@@ -90,6 +91,22 @@ fn replies_round_trip() {
             min: 1.5,
             max: 24.0,
         }),
+        Reply::Token(Token {
+            command_seq: 12,
+            token: 0xBEEF,
+        }),
+        Reply::Status(Status {
+            ms: 5000,
+            ticks: 2500,
+            test_motor: 3,
+            test_left_ms: 750,
+        }),
+        Reply::Status(Status {
+            ms: 5000,
+            ticks: 2500,
+            test_motor: NO_MOTOR,
+            test_left_ms: 0,
+        }),
     ];
     for r in replies {
         let mut buf = [0u8; MAX_FRAME];
@@ -100,6 +117,30 @@ fn replies_round_trip() {
     }
     let mut buf = [0u8; MAX_FRAME];
     assert_eq!(encode_reply(1, &Reply::Telemetry(telemetry()), &mut buf), 59);
+}
+
+#[test]
+fn a_motor_test_in_the_protocol_1_layout_decodes_without_a_token() {
+    // magic, type 4, seq 9, motor 2, duty 150, 1000 ms, then the checksum: no token field
+    let mut frame = [0xD8, 0x04, 9, 0, 2, 150, 0, 0xE8, 0x03, 0, 0];
+    let crc = mini_proto::crc16(&frame[..9]);
+    frame[9..].copy_from_slice(&crc.to_le_bytes());
+    let (seq, _, command) = decode_command(&frame).unwrap();
+    assert_eq!(seq, 9);
+    assert_eq!(
+        command,
+        Command::MotorTest {
+            motor: 2,
+            duty_permille: 150,
+            duration_ms: 1000,
+            token: 0
+        }
+    );
+    // 6 bytes of payload is neither layout
+    let mut odd = [0xD8, 0x04, 9, 0, 2, 150, 0, 0xE8, 0x03, 1, 0, 0];
+    let crc = mini_proto::crc16(&odd[..10]);
+    odd[10..].copy_from_slice(&crc.to_le_bytes());
+    assert_eq!(decode_command(&odd), Err(DecodeError::Length));
 }
 
 #[test]

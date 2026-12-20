@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{Bench, Body, LEVEL, off, test};
+use common::{Bench, Body, LEVEL, off};
 use mini_core::{AckCode, Command, Outcome, ParamId, State};
 use mini_params as p;
 use mini_proto::{FLAG_GYRO_CALIBRATED, FLAG_LEVEL_CALIBRATED, FLAG_PROPS_OFF};
@@ -12,20 +12,20 @@ use mini_proto::{FLAG_GYRO_CALIBRATED, FLAG_LEVEL_CALIBRATED, FLAG_PROPS_OFF};
 #[test]
 fn a_motor_test_needs_the_propellers_confirmed_off() {
     let mut b = Bench::new();
-    assert_eq!(b.send(test(0, 100, 500)), AckCode::PropsNotConfirmed);
+    assert_eq!(b.test(0, 100, 500), AckCode::PropsNotConfirmed);
     assert!(off(&b.run(600)));
     assert_eq!(b.core.telemetry().flags & FLAG_PROPS_OFF, 0);
 
     b.confirm_props_off();
     assert_ne!(b.core.telemetry().flags & FLAG_PROPS_OFF, 0);
-    assert_eq!(b.send(test(0, 100, 500)), AckCode::Ok);
+    assert_eq!(b.test(0, 100, 500), AckCode::Ok);
     assert_eq!(*b.run(100).last().unwrap(), [100, 0, 0, 0]);
 
     // taking the confirmation back stops the motor at once
     assert_eq!(b.send(Command::PropsOff { confirmed: false }), AckCode::Ok);
     assert_eq!(b.core.duty_permille(), [0; 4]);
     assert!(off(&b.run(100)));
-    assert_eq!(b.send(test(0, 100, 500)), AckCode::PropsNotConfirmed);
+    assert_eq!(b.test(0, 100, 500), AckCode::PropsNotConfirmed);
 }
 
 #[test]
@@ -37,14 +37,14 @@ fn a_forged_confirmation_does_nothing() {
     f[7..].copy_from_slice(&crc.to_le_bytes());
     let mut reply = [0u8; 16];
     assert_eq!(b.core.handle_frame(b.now_ms, &f, &mut reply), 0);
-    assert_eq!(b.send(test(0, 100, 500)), AckCode::PropsNotConfirmed);
+    assert_eq!(b.test(0, 100, 500), AckCode::PropsNotConfirmed);
 }
 
 #[test]
 fn a_motor_test_is_one_motor_at_a_limited_duty_for_a_limited_time() {
     let mut b = Bench::new();
     b.confirm_props_off();
-    assert_eq!(b.send(test(2, 150, 300)), AckCode::Ok);
+    assert_eq!(b.test(2, 150, 300), AckCode::Ok);
     assert_eq!(b.core.state(), State::MotorTest);
     let d = b.run(280);
     assert!(d.iter().all(|m| *m == [0, 0, 150, 0]), "only the motor asked for");
@@ -52,7 +52,7 @@ fn a_motor_test_is_one_motor_at_a_limited_duty_for_a_limited_time() {
     assert_eq!(b.core.duty_permille(), [0; 4]);
 
     // a huge duration is cut to the maximum (pings keep the session alive, as the desktop app does)
-    assert_eq!(b.send(test(0, 100, 60_000)), AckCode::Ok);
+    assert_eq!(b.test(0, 100, 60_000), AckCode::Ok);
     for _ in 0..p::MOTOR_TEST_MAX_MS / 500 {
         b.run(500);
         b.send(Command::Ping);
@@ -61,19 +61,15 @@ fn a_motor_test_is_one_motor_at_a_limited_duty_for_a_limited_time() {
     assert_eq!(b.core.duty_permille(), [0; 4]);
 
     let max = p::MOTOR_TEST_MAX_PERMILLE;
-    assert_eq!(b.send(test(0, max, 100)), AckCode::Ok);
+    assert_eq!(b.test(0, max, 100), AckCode::Ok);
     b.send(Command::Stop);
     assert_eq!(
-        b.send(test(0, max + 1, 100)),
+        b.test(0, max + 1, 100),
         AckCode::BadValue,
         "more than the cap is refused, not clipped"
     );
-    assert_eq!(
-        b.send(test(4, 100, 100)),
-        AckCode::BadValue,
-        "there are four motors"
-    );
-    assert_eq!(b.send(test(0, 100, 0)), AckCode::BadValue);
+    assert_eq!(b.test(4, 100, 100), AckCode::BadValue, "there are four motors");
+    assert_eq!(b.test(0, 100, 0), AckCode::BadValue);
     assert!(off(&b.run(100)), "a refused test moves nothing");
 }
 
@@ -81,9 +77,9 @@ fn a_motor_test_is_one_motor_at_a_limited_duty_for_a_limited_time() {
 fn a_new_test_replaces_the_running_one_so_two_motors_never_spin_together() {
     let mut b = Bench::new();
     b.confirm_props_off();
-    b.send(test(0, 100, 1000));
+    b.test(0, 100, 1000);
     b.run(100);
-    assert_eq!(b.send(test(3, 120, 1000)), AckCode::Ok);
+    assert_eq!(b.test(3, 120, 1000), AckCode::Ok);
     for d in b.run(200) {
         assert_eq!(d.iter().filter(|&&m| m > 0).count(), 1, "{d:?}");
         assert_eq!(d, [0, 0, 0, 120]);
@@ -98,15 +94,15 @@ fn a_motor_test_is_refused_when_armed_and_arming_is_refused_during_a_test() {
         AckCode::Armed,
         "armed means propellers"
     );
-    assert_eq!(b.send(test(0, 100, 100)), AckCode::Armed);
+    assert_eq!(b.test(0, 100, 100), AckCode::Armed);
     b.sticks = None;
     b.run(p::LINK_TIMEOUT_MS + 100);
     assert_eq!(b.core.state(), State::Failsafe);
-    assert_eq!(b.send(test(0, 100, 100)), AckCode::Busy);
+    assert_eq!(b.test(0, 100, 100), AckCode::Busy);
 
     let mut b = Bench::ready();
     b.confirm_props_off();
-    b.send(test(0, 100, 1000));
+    b.test(0, 100, 1000);
     b.run(20);
     assert_eq!(b.send(Command::Arm), AckCode::Busy);
     assert_eq!(b.core.state(), State::MotorTest);
@@ -121,7 +117,7 @@ fn arming_clears_the_confirmation() {
     b.send(Command::Stop);
     b.run(20);
     assert_eq!(
-        b.send(test(0, 100, 100)),
+        b.test(0, 100, 100),
         AckCode::PropsNotConfirmed,
         "somebody may have fitted propellers to fly"
     );
@@ -143,7 +139,7 @@ fn the_confirmation_expires_with_the_session() {
         0,
         "nobody is there any more"
     );
-    assert_eq!(b.send(test(0, 100, 100)), AckCode::PropsNotConfirmed);
+    assert_eq!(b.test(0, 100, 100), AckCode::PropsNotConfirmed);
 
     // any valid frame keeps the session alive
     let mut b = Bench::new();
@@ -152,7 +148,7 @@ fn the_confirmation_expires_with_the_session() {
         b.run(1000);
         b.send(Command::Ping);
     }
-    assert_eq!(b.send(test(0, 100, 100)), AckCode::Ok);
+    assert_eq!(b.test(0, 100, 100), AckCode::Ok);
 }
 
 #[test]

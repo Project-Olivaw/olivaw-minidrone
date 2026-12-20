@@ -22,21 +22,28 @@
 #![no_std]
 
 pub mod cobs;
+mod codes;
 mod crc;
 mod frames;
+mod param_id;
 mod replies;
 pub mod stream;
 mod wire;
 
+pub use codes::{AckCode, Reason, State};
 pub use crc::crc16;
 pub use frames::{
-    ARM_KEY, Command, DecodeError, MAGIC, MAX_FRAME, PROPS_OFF_KEY, ParamId, decode_command, encode_command,
+    ARM_KEY, Command, DecodeError, MAGIC, MAX_FRAME, PROPS_OFF_KEY, decode_command, encode_command,
 };
+pub use param_id::ParamId;
 pub use replies::{
-    Ack, AckCode, FLAG_BATTERY_LOW, FLAG_BATTERY_PRESENT, FLAG_GYRO_CALIBRATED, FLAG_IMU_OK,
-    FLAG_LEVEL_CALIBRATED, FLAG_LINK, FLAG_PROPS_OFF, FLAG_SATURATED, Info, Param, Reason, Reply, State,
-    Telemetry, decode_reply, encode_reply,
+    Ack, FLAG_BATTERY_LOW, FLAG_BATTERY_PRESENT, FLAG_GYRO_CALIBRATED, FLAG_IMU_OK, FLAG_LEVEL_CALIBRATED,
+    FLAG_LINK, FLAG_PROPS_OFF, FLAG_SATURATED, Info, NO_MOTOR, Param, Reply, Status, Telemetry, Token,
+    decode_reply, encode_reply,
 };
 
 /// Protocol version, reported in [`Info`].
-pub const PROTO_VERSION: u8 = 1;
+///
+/// 2: a motor test carries a session token ([`Token`], given in answer to `PropsOff`), and a
+/// [`Status`] frame follows every telemetry frame. Every other frame is as in version 1.
+pub const PROTO_VERSION: u8 = 2;

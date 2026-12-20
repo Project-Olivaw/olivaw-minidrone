@@ -41,14 +41,28 @@
  },
  {
   "name": "motor_test",
-  "kind": "command",
+  "kind": "legacy_command",
   "hex": "d8040900029600e80344aa",
   "serial_hex": "0004d8040903029605e80344aa00",
   "fields": {
    "seq": 9,
    "motor": 2,
    "duty_permille": 150,
-   "duration_ms": 1000
+   "duration_ms": 1000,
+   "token": 0
+  }
+ },
+ {
+  "name": "motor_test_token",
+  "kind": "command",
+  "hex": "d8041300029600e803175ac827",
+  "serial_hex": "0004d8041303029607e803175ac82700",
+  "fields": {
+   "seq": 19,
+   "motor": 2,
+   "duty_permille": 150,
+   "duration_ms": 1000,
+   "token": 23063
   }
  },
  {
@@ -279,6 +293,43 @@
    "value": 30.5,
    "min": 7.5,
    "max": 120.0
+  }
+ },
+ {
+  "name": "token",
+  "kind": "reply",
+  "hex": "d88506000c00175ad768",
+  "serial_hex": "0004d88506020c05175ad76800",
+  "fields": {
+   "seq": 6,
+   "command_seq": 12,
+   "token": 23063
+  }
+ },
+ {
+  "name": "status",
+  "kind": "reply",
+  "hex": "d886f50140e2010020f1000002800216a3",
+  "serial_hex": "0008d886f50140e2010320f1010602800216a300",
+  "fields": {
+   "seq": 501,
+   "ms": 123456,
+   "ticks": 61728,
+   "test_motor": 2,
+   "test_left_ms": 640
+  }
+ },
+ {
+  "name": "status_idle",
+  "kind": "reply",
+  "hex": "d88601000000000000000000ff00000e8f",
+  "serial_hex": "0004d88601010101010101010102ff01030e8f00",
+  "fields": {
+   "seq": 1,
+   "ms": 0,
+   "ticks": 0,
+   "test_motor": 255,
+   "test_left_ms": 0
   }
  }
 ]

@@ -74,10 +74,10 @@ So the `ping` frame `d8 06 0b 00 5a c7` goes down the serial line as
 | `0x01` | Setpoint | `throttle_permille` u16 (0..1000), `roll_cdeg` i16, `pitch_cdeg` i16, `yaw_rate_ddps` i16 | none |
 | `0x02` | Arm | key u16 = `0xA55A` | Ack |
 | `0x03` | Stop | none | Ack |
-| `0x04` | MotorTest | `motor` u8 (0..3), `duty_permille` u16, `duration_ms` u16 | Ack |
+| `0x04` | MotorTest | `motor` u8 (0..3), `duty_permille` u16, `duration_ms` u16, `token` u16 | Ack |
 | `0x05` | ThrottleCap | `permille` u16 (0..1000) | Ack |
 | `0x06` | Ping | none | Ack |
-| `0x07` | PropsOff | key u16 = `0x0FF5`, `confirmed` u8 (0 or 1) | Ack |
+| `0x07` | PropsOff | key u16 = `0x0FF5`, `confirmed` u8 (0 or 1) | `confirmed` = 1 and accepted: Token. Otherwise Ack |
 | `0x08` | Calibrate | `what` u8: 1 gyro, 2 level | Ack, when the calibration ends |
 | `0x09` | GetInfo | none | Info |
 | `0x0A` | SetParam | `id` u8, `value` f32 | Param, or Ack with the reason |
@@ -101,8 +101,15 @@ only between 0.25 and 4 times their designed value; they live in RAM and are los
 |---|---|---|
 | `0x81` | Telemetry | 53 bytes, below |
 | `0x82` | Ack | `command_type` u8, `command_seq` u16, `code` u8 |
-| `0x83` | Info | `proto` u8 (1), `fw` 3 x u8, `board` u8 (0 real, 255 simulated), `who_am_i` u8, `motor_test_max_permille` u16, `motor_test_max_ms` u16, `loop_hz` u16 |
+| `0x83` | Info | `proto` u8 (2), `fw` 3 x u8, `board` u8 (0 real, 255 simulated), `who_am_i` u8, `motor_test_max_permille` u16, `motor_test_max_ms` u16, `loop_hz` u16 |
 | `0x84` | Param | `id` u8, `value` f32, `min` f32, `max` f32 |
+| `0x85` | Token | `command_seq` u16 (the PropsOff it answers), `token` u16 (never 0) |
+| `0x86` | Status | `ms` u32, `ticks` u32, `test_motor` u8 (0..3, or 255 = none), `test_left_ms` u16 |
+
+A Status frame follows every Telemetry frame. `ticks` counts control ticks since boot (it wraps)
+on the same clock as `ms`, so any two Status frames give the **measured mean loop rate**,
+`(ticks_b - ticks_a) * 1000 / (ms_b - ms_a)`, even when frames between them were lost.
+`test_motor` and `test_left_ms` say which motor a running test drives and how long it has left.
 
 Telemetry payload (offsets inside the payload):
 
@@ -124,7 +131,8 @@ Telemetry payload (offsets inside the payload):
 | 51 | u16 | `period_us`: the longest gap between two ticks since the previous telemetry frame |
 
 Flags: bit 0 a motor is saturated, bit 1 the link is alive (setpoints are arriving), bit 2 the
-IMU answers, bit 3 battery low, bit 4 propellers confirmed off, bit 5 gyro calibrated, bit 6
+IMU answers, bit 3 battery low, bit 4 some ground station holds a propellers-off token (not
+necessarily yours: only the Token you were given counts), bit 5 gyro calibrated, bit 6
 level calibrated, bit 7 a battery is present.
 
 Ack codes: 0 ok, 1 calibrating, 2 throttle high, 3 not level, 4 moving, 5 IMU fault, 6 battery
@@ -132,10 +140,14 @@ low, 7 no setpoint, 8 busy, 9 bad value, 10 propellers not confirmed off, 11 arm
 
 ## Behaviour the frames rely on
 
-These are tests in `firmware/mini-core/tests/` (`safety.rs`, `bench.rs`), not intentions.
+These are tests in `firmware/mini-core/tests/` (`safety.rs`, `stop.rs`, `bench.rs`,
+`session.rs`), not intentions.
 
 - The drone boots disarmed with every motor off.
-- **Stop always works**: from any state, at once, and it is answered with `ok`.
+- **Stop always works**: from any state, at once. **Every Stop frame is answered with its own
+  Ack `ok`**, in every state (calibrating, disarmed, armed, failsafe, motor test, IMU dead, no
+  battery), never refused, rate-limited or coalesced: a ground station may repeat Stop until it
+  sees the Ack (`tests/stop.rs`).
 - **Only setpoints are the heartbeat.** With no valid setpoint for 400 ms while armed the drone
   levels itself, ramps the thrust to zero over 1.5 s and disarms. A ping does not keep it alive.
 - Arm is refused unless: the IMU answers, the gyro is calibrated, a battery is present and not
@@ -143,11 +155,16 @@ These are tests in `firmware/mini-core/tests/` (`safety.rs`, `bench.rs`), not in
   is under 5 percent, the drone is level within 10 degrees and still. Arming clears the
   "propellers are off" confirmation.
 - **MotorTest** is for the bench: refused with `armed` when armed, `busy` in failsafe,
-  `props_not_confirmed` unless PropsOff with `confirmed` = 1 arrived in this session, and
+  `props_not_confirmed` unless it carries the token in force (below), and
   `bad_value` for a motor over 3, a duty over 300 permille or a duration of 0. The duration is
   clipped to 3000 ms. One motor at a time: a new test replaces the running one.
-- The PropsOff confirmation is forgotten 10 s after the last valid frame, on arming, on PropsOff
-  with `confirmed` = 0, and at reset.
+- **The propellers-off confirmation belongs to the ground station that gave it.** An accepted
+  PropsOff with `confirmed` = 1 is answered with a Token frame, sent only to that sender; a
+  MotorTest must carry that token. Each accepted confirmation replaces the token before it, so
+  a second ground station has to confirm for itself, and then the first one has to confirm
+  again: one person at a time vouches for the propellers. The token dies 10 s after the last
+  valid frame, on arming, on PropsOff with `confirmed` = 0, and at reset. Zero is never a token.
+  The token is a session marker, not a secret.
 - Calibrate is accepted only while disarmed. Its Ack arrives when the calibration ends: `ok`,
   `moving` (the drone was not still) or `not_level` (the level trim would be over 0.15 g).
 - ThrottleCap limits the collective throttle the drone will use; the phone app sets 300 permille
@@ -161,10 +178,13 @@ MotorTest.
 `fixtures/proto.json` is a list of cases:
 
 ```json
-{"name": "motor_test", "kind": "command", "hex": "d8040900029600e80344aa",
- "serial_hex": "0004d8040903029605e80344aa00",
- "fields": {"seq": 9, "motor": 2, "duty_permille": 150, "duration_ms": 1000}}
+{"name": "motor_test_token", "kind": "command", "hex": "d8041300029600e803175ac827",
+ "serial_hex": "0004d8041303029607e803175ac82700",
+ "fields": {"seq": 19, "motor": 2, "duty_permille": 150, "duration_ms": 1000, "token": 23063}}
 ```
+
+`kind` is `command`, `reply`, or `legacy_command`: a layout of an older protocol version that
+decoders still accept and encoders no longer produce (assert decode only).
 
 Regenerate with `cd sim && uv run mini fixtures`. The checks that read it:
 `firmware/mini-proto/tests/fixtures.rs`, `firmware/mini-core/tests/fixtures.rs`,
@@ -175,3 +195,20 @@ Regenerate with `cd sim && uv run mini fixtures`. The checks that read it:
 
 Change `sim/src/mini_sim/proto.py` and `firmware/mini-proto` together, regenerate the fixtures,
 then make the TypeScript module pass. Bump `proto` in Info when a frame's layout changes.
+
+## Versions
+
+**2** (this document). Three changes to the wire; everything else is byte-identical to version 1.
+
+1. **MotorTest (`0x04`)**: the payload grew from 5 to 7 bytes, `token` u16 appended. The 5 byte
+   layout still decodes (as token 0) and is always answered `props_not_confirmed`. Fixtures:
+   `motor_test` keeps its version 1 bytes and became `legacy_command`; `motor_test_token` is new.
+2. **PropsOff (`0x07`)**: the frame is unchanged; an accepted `confirmed` = 1 is now answered
+   with the new **Token (`0x85`)** frame instead of Ack `ok`. Fixture `token`.
+3. **Status (`0x86`)** is new and follows every Telemetry frame. Fixtures `status`,
+   `status_idle`. A version 1 client can ignore it.
+
+Telemetry, Ack, Info (apart from the value of `proto`), Param and every other command did not
+change. The `info` fixture still shows `proto` = 1: its bytes were left alone on purpose.
+
+**1.** The first version.

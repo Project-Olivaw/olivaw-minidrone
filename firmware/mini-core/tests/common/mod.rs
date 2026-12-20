@@ -45,6 +45,8 @@ pub struct Bench {
     /// Send a setpoint with this throttle every 20 ms, like a ground station.
     pub sticks: Option<u16>,
     seq: u16,
+    /// The propellers-off token this ground station holds (0: none).
+    pub token: u16,
 }
 
 impl Bench {
@@ -56,6 +58,7 @@ impl Bench {
             vbat_mv: Some(3900),
             sticks: None,
             seq: 0,
+            token: 0,
         }
     }
 
@@ -130,9 +133,21 @@ impl Bench {
         b
     }
 
-    /// Say "the propellers are off".
+    /// Say "the propellers are off" and keep the token the drone answers with.
     pub fn confirm_props_off(&mut self) {
-        assert_eq!(self.send(Command::PropsOff { confirmed: true }), AckCode::Ok);
+        match self.outcome(Command::PropsOff { confirmed: true }) {
+            Outcome::Token(t) => {
+                assert_ne!(t.token, 0, "zero is never a token");
+                self.token = t.token;
+            }
+            other => panic!("expected a token, got {other:?}"),
+        }
+    }
+
+    /// A motor test carrying this ground station's token.
+    pub fn test(&mut self, motor: u8, duty_permille: u16, duration_ms: u16) -> AckCode {
+        let token = self.token;
+        self.send(test(token, motor, duty_permille, duration_ms))
     }
 }
 
@@ -140,10 +155,11 @@ pub fn off(duties: &[[u16; 4]]) -> bool {
     duties.iter().all(|d| *d == [0; 4])
 }
 
-pub fn test(motor: u8, duty_permille: u16, duration_ms: u16) -> Command {
+pub fn test(token: u16, motor: u8, duty_permille: u16, duration_ms: u16) -> Command {
     Command::MotorTest {
         motor,
         duty_permille,
         duration_ms,
+        token,
     }
 }

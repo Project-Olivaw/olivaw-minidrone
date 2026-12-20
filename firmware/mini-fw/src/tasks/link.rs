@@ -59,6 +59,12 @@ pub async fn run(core: &'static SharedCore, stack: Stack<'static>, controller: W
                     encode_reply(seq, &Reply::Telemetry(c.telemetry()), &mut reply)
                 });
                 let _ = socket.send_to(&reply[..len], to).await;
+                // protocol 2: the tick count and the motor test progress follow every telemetry frame
+                let len = with_core(core, |c| {
+                    let seq = c.telemetry_seq();
+                    encode_reply(seq, &Reply::Status(c.status()), &mut reply)
+                });
+                let _ = socket.send_to(&reply[..len], to).await;
             }
         }
     }
