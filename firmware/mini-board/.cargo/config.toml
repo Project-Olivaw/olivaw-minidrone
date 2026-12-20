@@ -1,0 +1,6 @@
+[build]
+target = "xtensa-esp32-none-elf"
+target-dir = "../target-xtensa"
+
+[unstable]
+build-std = ["core"]

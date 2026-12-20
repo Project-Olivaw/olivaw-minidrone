@@ -1,0 +1,31 @@
+[package]
+name = "mini-board"
+description = "Board support for the XW_Z1 V2.0 kit with a classic ESP32 DevKit V1: pin map, four brushed motors on LEDC, SPI for the MPU-6500, battery ADC, LED, serial receive, watchdog"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+publish = false
+
+# esp-* crates move together: pinned exactly, bumped as a set (the set olivaw-drone, olivaw-rover,
+# lazaro and sesame-fw use).
+[dependencies]
+esp-hal = { version = "=1.2.2", features = ["esp32", "unstable", "log-04"] }
+embedded-hal = "1.0"
+embedded-hal-async = "1.0"
+static_cell = "2.1.1"
+nb = "1"
+log = "0.4"
+mini-params = { path = "../mini-params" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+cast_possible_truncation = "allow"
+doc_markdown = "allow"
+must_use_candidate = "allow"

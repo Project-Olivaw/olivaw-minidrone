@@ -137,6 +137,8 @@ pub const ADC_OFFSET_MV: i32 = 0;
 // ---------------------------------------------------------------- IMU
 /// SPI clock.
 pub const IMU_SPI_HZ: u32 = 1000000;
+/// SPI mode (clock polarity and phase).
+pub const IMU_SPI_MODE: u8 = 3;
 /// WHO_AM_I values taken as an MPU-6500 family part.
 pub const IMU_WHO_AM_I_ACCEPTED: [u8; 3] = [0x70, 0x71, 0x73];
 /// ACCEL_CONFIG full-scale code (+/- 8 g).

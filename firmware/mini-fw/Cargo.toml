@@ -1,0 +1,62 @@
+[package]
+name = "mini-fw"
+description = "Olivaw Minidrone firmware for the XW_Z1 V2.0 kit (ESP32 DevKit V1): a thin Embassy shell around mini-core: IMU and motors at 500 Hz, a Wi-Fi access point with DHCP, commands and telemetry over UDP and over USB serial"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+publish = false
+
+# The esp-* crates are pinned exactly and bumped together as one set: the set olivaw-drone,
+# olivaw-rover, lazaro and sesame-fw use (esp-hal 1.2.2 / esp-rtos 0.4.0 / esp-radio 1.0.0-beta.1,
+# embassy-net 0.9). The classic ESP32 has no FPU context to worry about beyond what esp-hal's
+# default `float-save-restore` already handles.
+[dependencies]
+esp-hal = { version = "=1.2.2", features = ["esp32", "unstable", "log-04"] }
+esp-rtos = { version = "=0.4.0", features = ["esp32", "embassy", "esp-radio", "esp-alloc", "log-04"] }
+esp-radio = { version = "=1.0.0-beta.1", features = ["esp32", "wifi", "unstable", "log-04"] }
+esp-alloc = "=0.11.0"
+esp-bootloader-esp-idf = { version = "=0.6.0", features = ["esp32"] }
+esp-backtrace = { version = "=0.20.0", features = ["esp32", "panic-handler", "println"] }
+esp-println = { version = "=0.18.0", features = ["esp32", "log-04"] }
+embassy-executor = "=0.10.0"
+embassy-time = "=0.5.1"
+embassy-sync = "=0.8.0"
+embassy-futures = "0.1.2"
+embassy-net = { version = "=0.9.1", features = ["medium-ethernet", "udp", "proto-ipv4"] }
+edge-dhcp = "=0.8.0"
+edge-nal = "=0.7.0"
+edge-nal-embassy = { version = "=0.9.0", default-features = false, features = ["proto-ipv4", "medium-ethernet", "udp"] }
+static_cell = "2.1.1"
+heapless = "0.9"
+log = "0.4"
+mini-board = { path = "../mini-board" }
+mini-core = { path = "../mini-core" }
+mini-imu = { path = "../mini-imu" }
+mini-params = { path = "../mini-params" }
+mini-proto = { path = "../mini-proto" }
+
+# esp-hal misbehaves unoptimised (timing, boot): keep dev builds at -Os.
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+debug-assertions = false
+incremental = false
+lto = "fat"
+opt-level = "s"
+overflow-checks = false
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+cast_possible_truncation = "allow"
+single_match_else = "allow"
+doc_markdown = "allow"

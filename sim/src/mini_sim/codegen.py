@@ -182,6 +182,8 @@ pub const ADC_OFFSET_MV: i32 = {pw["adc_offset_mv"]};
 // ---------------------------------------------------------------- IMU
 /// SPI clock.
 pub const IMU_SPI_HZ: u32 = {imu["spi_hz"]};
+/// SPI mode (clock polarity and phase).
+pub const IMU_SPI_MODE: u8 = {imu["spi_mode"]};
 /// WHO_AM_I values taken as an MPU-6500 family part.
 pub const IMU_WHO_AM_I_ACCEPTED: [u8; {len(imu["who_am_i_accepted"])}] = [{accepted}];
 /// ACCEL_CONFIG full-scale code (+/- {imu["accel_range_g"]} g).

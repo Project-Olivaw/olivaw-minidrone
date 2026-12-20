@@ -190,6 +190,9 @@ flyback_diode = "1N5819W"           # [bom]; the schematic prints B5819W. SOD-12
 part = "MPU-6500"                   # [schematic] [bom] on a 10-pin GY-6500 style module
 who_am_i_accepted = [0x70, 0x71, 0x73]      # MPU-6500, MPU-9250, MPU-9255: the same register layout
 spi_hz = 1000000                    # [design] 1 MHz, the conservative figure for register access
+spi_mode = 3                        # [measure] clock idles high, sampled on the rising edge: the convention for this
+                                    # chip family. The product specification could not be opened from here; if
+                                    # WHO_AM_I reads 0x00 or 0xFF with good wiring, try 0
 accel_range_g = 8                   # [design] the vendor firmware uses 4
 gyro_range_dps = 2000               # [vendor-fw]
 dlpf_cfg = 2                        # [design] CONFIG and ACCEL_CONFIG2: 92 Hz on both
