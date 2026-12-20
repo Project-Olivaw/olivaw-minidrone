@@ -1,6 +1,11 @@
-//! A fixed-length trace of one telemetry value, for the small plots.
+//! Fixed-length traces of the telemetry values, for the small plots and the wizard.
 
 use std::collections::VecDeque;
+
+use mini_proto::Telemetry;
+
+/// Samples kept per plot: 12 s at the serial telemetry rate.
+pub const TRACE_LEN: usize = 300;
 
 /// The last `capacity` samples of one signal.
 #[derive(Debug, Clone)]
@@ -82,6 +87,58 @@ impl Trace {
         }
         let mid = f32::midpoint(lo, hi);
         (mid - min_span / 2.0, mid + min_span / 2.0)
+    }
+}
+
+/// The plots.
+#[derive(Debug, Clone)]
+pub struct Traces {
+    /// Roll, pitch, yaw, degrees.
+    pub rpy_deg: [Trace; 3],
+    /// Body rates, degrees per second.
+    pub gyro_dps: [Trace; 3],
+    /// Specific force, g.
+    pub accel_g: [Trace; 3],
+    /// Battery, volt.
+    pub vbat_v: Trace,
+    /// Motor duty, percent.
+    pub duty_pct: [Trace; 4],
+    /// Control tick duration, microseconds.
+    pub loop_us: Trace,
+}
+
+impl Default for Traces {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Traces {
+    /// Empty plots.
+    pub fn new() -> Self {
+        let t = || Trace::new(TRACE_LEN);
+        Self {
+            rpy_deg: [t(), t(), t()],
+            gyro_dps: [t(), t(), t()],
+            accel_g: [t(), t(), t()],
+            vbat_v: t(),
+            duty_pct: [t(), t(), t(), t()],
+            loop_us: t(),
+        }
+    }
+
+    /// Add one telemetry frame to every plot.
+    pub fn push(&mut self, t: &Telemetry) {
+        for i in 0..3 {
+            self.rpy_deg[i].push(f32::from(t.rpy_cdeg[i]) / 100.0);
+            self.gyro_dps[i].push(f32::from(t.gyro_ddps[i]) / 10.0);
+            self.accel_g[i].push(f32::from(t.accel_mg[i]) / 1000.0);
+        }
+        for i in 0..4 {
+            self.duty_pct[i].push(f32::from(t.duty_permille[i]) / 10.0);
+        }
+        self.vbat_v.push(f32::from(t.vbat_mv) / 1000.0);
+        self.loop_us.push(f32::from(t.loop_us));
     }
 }
 

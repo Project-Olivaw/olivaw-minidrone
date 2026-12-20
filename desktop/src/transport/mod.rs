@@ -1,7 +1,9 @@
-//! How frames reach the drone: a real serial port, or a simulated drone in this process.
+//! How frames reach the drone: a real serial port, UDP to the drone's access point, or a
+//! simulated drone in this process.
 
 pub mod serial;
 pub mod simulated;
+pub mod udp;
 
 use mini_proto::Reply;
 use mini_proto::stream::{Piece, StreamDecoder};
@@ -25,6 +27,10 @@ pub trait Transport {
     fn poll(&mut self) -> Vec<Event>;
     /// What this is, for the status line.
     fn describe(&self) -> String;
+    /// Telemetry frames a second the drone sends on this kind of link.
+    fn telemetry_hz(&self) -> u32 {
+        mini_params::SERIAL_TELEMETRY_HZ
+    }
 }
 
 /// Turns the serial byte stream into events: frames are decoded, everything else is cut into

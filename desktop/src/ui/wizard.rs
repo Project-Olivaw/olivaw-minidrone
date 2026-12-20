@@ -42,11 +42,11 @@ fn steps_list(app: &BenchApp, ui: &mut egui::Ui) {
 }
 
 fn motor_step(app: &mut BenchApp, motor: u8, ui: &mut egui::Ui) {
-    let ready = app.session.props_off_confirmed();
-    if !ready {
-        ui.label(
-            RichText::new("Tick \"The propellers are OFF the motors\" on the left first.").color(theme::WARN),
-        );
+    let blocked = app.session.motor_test_blocked(app.now_ms());
+    let ready = blocked.is_none();
+    let spun = app.session.spun[usize::from(motor.min(3))];
+    if let Some(why) = blocked {
+        ui.label(RichText::new(format!("Spin is off: {}.", why.text())).color(theme::WARN));
     }
     ui.horizontal(|ui| {
         if ui
@@ -76,9 +76,14 @@ fn motor_step(app: &mut BenchApp, motor: u8, ui: &mut egui::Ui) {
                     ui.selectable_value(&mut app.wizard.spin, s, s.text());
                 }
             });
-        if ui.button("Record").clicked() {
+        if ui
+            .add_enabled(spun, Button::new("Record"))
+            .on_disabled_hover_text("Spin this output first: an answer without a spin proves nothing.")
+            .clicked()
+        {
             let o = wizard::judge_motor(motor, app.wizard.seen, app.wizard.spin);
             app.wizard.wizard.record(o);
+            app.session.spun[usize::from(motor.min(3))] = false;
             (app.wizard.seen, app.wizard.spin) = (Position::None, Spin::Unknown);
         }
     });
@@ -209,6 +214,7 @@ pub fn show(app: &mut BenchApp, ui: &mut egui::Ui) {
             if ui.button("Start again").clicked() {
                 app.wizard.wizard = mini_bench::wizard::Wizard::new();
                 app.wizard.saved = None;
+                app.session.spun = [false; 4];
             }
         });
         match &app.wizard.saved {

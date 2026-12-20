@@ -1,6 +1,7 @@
-//! The left panel: connection, the propellers-off gate, the motor test, calibrations, answers.
+//! The left panel: the propellers-off gate, the motor test, calibrations, answers (the
+//! connection block on top of it is `connect.rs`).
 
-use eframe::egui::{self, Button, ComboBox, RichText, Slider};
+use eframe::egui::{self, Button, RichText, Slider};
 use mini_bench::session::Link;
 use mini_bench::wizard::EXPECTED;
 use mini_proto::{AckCode, ParamId, State};
@@ -25,61 +26,17 @@ fn ack_text(code: AckCode) -> (&'static str, egui::Color32) {
     }
 }
 
-fn connection(app: &mut BenchApp, ui: &mut egui::Ui) {
-    ui.label(RichText::new("Connection").strong());
-    if app.transport.is_some() {
-        if ui.button("Disconnect").clicked() {
-            app.disconnect();
-        }
-        return;
-    }
-    ui.horizontal(|ui| {
-        let chosen = app
-            .chosen_port
-            .clone()
-            .unwrap_or_else(|| "no serial port".to_owned());
-        ComboBox::from_id_salt("port")
-            .width(190.0)
-            .selected_text(chosen)
-            .show_ui(ui, |ui| {
-                for p in app.ports.clone() {
-                    let label = format!("{}  {}", p.path, p.label);
-                    ui.selectable_value(&mut app.chosen_port, Some(p.path), label);
-                }
-            });
-        if ui.button("Refresh").clicked() {
-            app.refresh_ports();
-        }
-    });
-    ui.horizontal(|ui| {
-        let port = app.chosen_port.clone();
-        if ui.add_enabled(port.is_some(), Button::new("Connect")).clicked()
-            && let Some(port) = port
-        {
-            app.connect_serial(&port);
-        }
-        if ui
-            .button("Simulated drone")
-            .on_hover_text("No hardware: the firmware's core runs in this app.")
-            .clicked()
-        {
-            app.connect_simulated();
-        }
-    });
-    if let Some(e) = app.connect_error.as_ref().or(app.session.closed.as_ref()) {
-        ui.label(RichText::new(e).color(theme::STOP));
-    }
-    if app.ports.is_empty() {
-        ui.label(
-            RichText::new("No port: use a USB cable that carries data, and see docs/05 for the CH340.")
-                .color(theme::DIM),
-        );
-    }
+fn small(text: impl Into<String>) -> RichText {
+    RichText::new(text).color(theme::DIM).size(12.0)
 }
 
 fn gate(app: &mut BenchApp, ui: &mut egui::Ui) {
     ui.label(RichText::new("Motor test").strong());
     let live = app.link() == Link::Live;
+    let armed = matches!(
+        app.session.telemetry.map(|t| t.state),
+        Some(State::Armed | State::Failsafe)
+    );
     let mut confirmed = app.session.props_off_confirmed();
     let label = RichText::new("The propellers are OFF the motors").color(if confirmed {
         theme::OK
@@ -87,7 +44,7 @@ fn gate(app: &mut BenchApp, ui: &mut egui::Ui) {
         theme::WARN
     });
     if ui
-        .add_enabled(live, egui::Checkbox::new(&mut confirmed, label))
+        .add_enabled(live && !armed, egui::Checkbox::new(&mut confirmed, label))
         .changed()
     {
         app.session.set_props_off(confirmed);
@@ -95,19 +52,23 @@ fn gate(app: &mut BenchApp, ui: &mut egui::Ui) {
             app.motors.refusal = None;
         }
     }
-    ui.label(
-        RichText::new("Look at the drone before ticking. The drone forgets this after 10 s of silence, on arming and on reboot.")
-            .color(theme::DIM)
-            .size(12.0),
-    );
+    if !confirmed && app.session.drone_holds_props_off() {
+        ui.label(
+            RichText::new("The drone still holds a confirmation from before this session. It does not count here: look, then tick.")
+                .color(theme::WARN)
+                .size(12.0),
+        );
+    }
+    ui.label(small(
+        "Look at the drone before ticking. Nothing spins until this is ticked in this session. The drone forgets it \
+         after 10 s of silence, on arming and on reboot, and the box then clears.",
+    ));
 }
 
 fn motors(app: &mut BenchApp, ui: &mut egui::Ui) {
     let cap = app.session.duty_cap_permille();
-    let state = app.session.telemetry.map(|t| t.state);
-    let ready = app.link() == Link::Live
-        && app.session.props_off_confirmed()
-        && !matches!(state, Some(State::Armed | State::Failsafe));
+    let blocked = app.session.motor_test_blocked(app.now_ms());
+    let ready = blocked.is_none();
     let running = app.session.telemetry.map_or([0; 4], |t| t.duty_permille);
     for motor in 0..4u8 {
         let i = usize::from(motor);
@@ -157,6 +118,16 @@ fn motors(app: &mut BenchApp, ui: &mut egui::Ui) {
     );
     if let Some(why) = app.motors.refusal {
         ui.label(RichText::new(format!("Not sent: {why}.")).color(theme::WARN));
+    } else if let Some(why) = blocked.filter(|_| app.link() == Link::Live) {
+        ui.label(small(format!("Spin is off: {}.", why.text())));
+    }
+    if app.session.overrun {
+        ui.label(
+            RichText::new(
+                "A motor test ran past its time and this app sent STOP. That is a firmware fault: note it.",
+            )
+            .color(theme::STOP),
+        );
     }
 }
 
@@ -170,14 +141,14 @@ fn calibration(app: &mut BenchApp, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         if ui
             .add_enabled(idle, Button::new("Gyro"))
-            .on_hover_text("Keep the drone still for two seconds.")
+            .on_hover_text("Finds the gyro's bias. Keep the drone still for two seconds.")
             .clicked()
         {
             app.session.calibrate(1);
         }
         if ui
             .add_enabled(idle, Button::new("Level"))
-            .on_hover_text("Lay the drone flat on a level table first.")
+            .on_hover_text("Finds the accelerometer's level trim. Flat on a level table first.")
             .clicked()
         {
             app.session.calibrate(2);
@@ -186,6 +157,11 @@ fn calibration(app: &mut BenchApp, ui: &mut egui::Ui) {
             app.session.refresh_params();
         }
     });
+    ui.label(small(
+        "Gyro: lay the drone on the table, take your hands off, press, and do not touch it for two seconds. \
+         Level: after the gyro, with the drone flat on a table you checked with a spirit level; press and keep \
+         your hands off. The answer shows below when it ends. Both are kept in RAM only: a reboot forgets them.",
+    ));
     let trim = [ParamId::AccelTrimX, ParamId::AccelTrimY, ParamId::AccelTrimZ]
         .map(|id| app.session.params[id as usize].map(|p| p.value));
     if let [Some(x), Some(y), Some(z)] = trim {
@@ -257,7 +233,7 @@ pub fn show(app: &mut BenchApp, ui: &mut egui::Ui) {
     egui::Panel::left("side").exact_size(330.0).show(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.add_space(6.0);
-            connection(app, ui);
+            super::connect::show(app, ui);
             ui.separator();
             gate(app, ui);
             motors(app, ui);

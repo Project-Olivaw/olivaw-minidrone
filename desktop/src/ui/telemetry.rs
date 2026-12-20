@@ -87,8 +87,17 @@ fn numbers(app: &BenchApp, t: &Telemetry, ui: &mut egui::Ui) {
             "raw gyro {:>6} {:>6} {:>6}",
             t.raw_gyro[0], t.raw_gyro[1], t.raw_gyro[2]
         )));
+        let nominal = app
+            .session
+            .info
+            .map_or_else(|| "?".to_owned(), |i| i.loop_hz.to_string());
+        let worst = if t.period_us == 0 {
+            "?".to_owned()
+        } else {
+            (1_000_000 / u32::from(t.period_us)).to_string()
+        };
         ui.label(mono(format!(
-            "tick {} us, worst period {} us",
+            "loop {nominal} Hz (worst {worst} Hz: tick {} us, longest period {} us)",
             t.loop_us, t.period_us
         )));
         ui.label(mono(format!("{} frames", app.session.frames)));

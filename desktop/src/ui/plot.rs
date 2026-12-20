@@ -1,8 +1,8 @@
 //! A small line plot drawn with the painter: a title, the newest values, a zero line, the traces.
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2};
+use mini_bench::history::TRACE_LEN;
 use mini_bench::history::Trace;
-use mini_bench::session::TRACE_LEN;
 
 use super::theme;
 

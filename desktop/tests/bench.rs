@@ -108,7 +108,7 @@ fn a_motor_test_is_gated_in_the_app_and_in_the_drone() {
     assert_eq!(r.session.telemetry.unwrap().state, State::MotorTest);
     assert_eq!(r.session.acks.back(), Some(&("motor test", AckCode::Ok)));
 
-    r.session.stop();
+    r.session.stop(r.now_ms);
     r.run(40);
     assert_eq!(r.drone.duty_permille(), [0; 4], "STOP");
 
@@ -125,7 +125,7 @@ fn a_motor_test_is_gated_in_the_app_and_in_the_drone() {
 #[test]
 fn stop_is_never_gated() {
     let mut r = Rig::new();
-    r.session.stop(); // no link, no confirmation, nothing: it still goes out
+    r.session.stop(0); // no link, no confirmation, nothing: it still goes out
     assert_eq!(r.session.take_outbox().len(), 3);
 }
 
@@ -145,7 +145,7 @@ fn the_session_cannot_arm_or_send_setpoints() {
         }
         if k == 150 {
             let _ = r.session.motor_test(r.now_ms, 1, 100, 300);
-            r.session.stop();
+            r.session.stop(r.now_ms);
         }
         for frame in r.session.take_outbox() {
             types.insert(frame[1]);

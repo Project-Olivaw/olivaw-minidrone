@@ -2,6 +2,7 @@
 
 use eframe::egui::{self, Align, Button, Layout, RichText, Vec2};
 use mini_bench::session::Link;
+use mini_bench::stop::StopStatus;
 use mini_proto::{FLAG_BATTERY_LOW, FLAG_BATTERY_PRESENT, State};
 
 use super::theme;
@@ -75,12 +76,25 @@ pub fn show(app: &mut BenchApp, ui: &mut egui::Ui) {
                 .min_size(Vec2::new(150.0, 46.0));
                 if ui
                     .add(stop)
-                    .on_hover_text("Motors off, now. Also: the space bar.")
+                    .on_hover_text("Motors off, now. Also: the space bar. Repeated until the drone answers.")
                     .clicked()
                 {
                     app.stop();
                 }
-                ui.label(RichText::new("space bar").color(theme::DIM).size(12.5));
+                let (text, color) = match app.session.stop_status() {
+                    StopStatus::Pending { since_ms } if app.transport.is_some() => (
+                        format!(
+                            "STOP not acknowledged, sending... {:.1} s",
+                            app.now_ms().saturating_sub(since_ms) as f32 / 1000.0
+                        ),
+                        theme::STOP,
+                    ),
+                    StopStatus::Acknowledged { after_ms, .. } => {
+                        (format!("stopped (answered in {after_ms} ms)"), theme::OK)
+                    }
+                    _ => ("space bar".to_owned(), theme::DIM),
+                };
+                ui.label(RichText::new(text).color(color).size(12.5));
                 ui.add_space(16.0);
                 for (tab, label) in [
                     (Tab::Log, "Log"),

@@ -1,16 +1,19 @@
 //! The window: owns the transport and the session, and lays the panels out.
 
 use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use eframe::egui;
+use mini_bench::pump;
+use mini_bench::record::Recorder;
 use mini_bench::report;
 use mini_bench::session::{Link, Session};
 use mini_bench::transport::Transport;
 use mini_bench::transport::serial::{PortEntry, SerialTransport, list_ports};
 use mini_bench::transport::simulated::{Bench, SharedBench, SimulatedDrone};
+use mini_bench::transport::udp::{UdpTransport, default_address};
 use mini_bench::wizard::{Position, Spin, Wizard};
 
 use crate::Options;
@@ -66,17 +69,24 @@ pub struct BenchApp {
     pub ports: Vec<PortEntry>,
     /// The port chosen in the list.
     pub chosen_port: Option<String>,
+    /// The drone's address for a UDP connection, as typed.
+    pub udp_address: String,
     /// Why the last connection attempt failed.
     pub connect_error: Option<String>,
+    /// The files this connection is recorded into.
+    pub recorder: Option<Recorder>,
+    /// Why nothing is being recorded, when it should be.
+    pub record_error: Option<String>,
+    log_dir: Option<PathBuf>,
     /// The tab shown.
     pub tab: Tab,
     /// Motor rows.
     pub motors: MotorPanel,
     /// Wizard tab.
     pub wizard: WizardPanel,
-    screenshot: Option<PathBuf>,
-    screenshot_rx: Option<Receiver<Result<(), String>>>,
-    demo: Option<u32>,
+    pub(crate) screenshot: Option<PathBuf>,
+    pub(crate) screenshot_rx: Option<Receiver<Result<(), String>>>,
+    pub(crate) demo: Option<u32>,
 }
 
 impl BenchApp {
@@ -91,7 +101,11 @@ impl BenchApp {
             bench: None,
             chosen_port: ports.first().map(|p| p.path.clone()),
             ports,
+            udp_address: options.udp.clone().unwrap_or_else(default_address),
             connect_error: None,
+            recorder: None,
+            record_error: None,
+            log_dir: options.log_dir,
             tab: match options.tab.as_deref() {
                 Some("pin-check") => Tab::PinCheck,
                 Some("log") => Tab::Log,
@@ -119,6 +133,8 @@ impl BenchApp {
         } else if let Some(port) = options.port {
             app.chosen_port = Some(port.clone());
             app.connect_serial(&port);
+        } else if options.udp.is_some() {
+            app.connect_udp();
         }
         app
     }
@@ -128,28 +144,32 @@ impl BenchApp {
         self.started.elapsed().as_millis() as u64
     }
 
-    fn reset_session(&mut self) {
+    /// A new link: a new session (nothing ticked, nothing confirmed), a new wizard walk and
+    /// new recording files.
+    fn attach(&mut self, transport: Result<Box<dyn Transport>, String>) {
         self.session = Session::new();
         self.wizard.wizard = Wizard::new();
         self.wizard.saved = None;
         self.motors.refusal = None;
+        self.recorder = None;
+        self.record_error = None;
         self.connect_error = None;
-    }
-
-    /// Connect to the simulated drone.
-    pub fn connect_simulated(&mut self) {
-        self.reset_session();
-        let bench: SharedBench = Arc::new(Mutex::new(Bench::default()));
-        self.transport = Some(Box::new(SimulatedDrone::new(bench.clone())));
-        self.bench = Some(bench);
-    }
-
-    /// Connect to a serial port.
-    pub fn connect_serial(&mut self, path: &str) {
-        self.reset_session();
-        self.bench = None;
-        match SerialTransport::open(path) {
-            Ok(t) => self.transport = Some(Box::new(t)),
+        match transport {
+            Ok(t) => {
+                self.session.telemetry_hz = t.telemetry_hz();
+                if let Some(dir) = &self.log_dir {
+                    match Recorder::create(dir, &report::now().0) {
+                        Ok(mut r) => {
+                            r.event(self.now_ms(), "link", &t.describe());
+                            self.recorder = Some(r);
+                        }
+                        Err(e) => {
+                            self.record_error = Some(format!("not recording ({}): {e}", dir.display()));
+                        }
+                    }
+                }
+                self.transport = Some(t);
+            }
             Err(e) => {
                 self.transport = None;
                 self.connect_error = Some(e);
@@ -157,11 +177,36 @@ impl BenchApp {
         }
     }
 
+    /// Connect to the simulated drone.
+    pub fn connect_simulated(&mut self) {
+        let bench: SharedBench = Arc::new(Mutex::new(Bench::default()));
+        self.attach(Ok(Box::new(SimulatedDrone::new(bench.clone()))));
+        self.bench = Some(bench);
+    }
+
+    /// Connect to a serial port.
+    pub fn connect_serial(&mut self, path: &str) {
+        self.bench = None;
+        self.attach(SerialTransport::open(path).map(|t| Box::new(t) as Box<dyn Transport>));
+    }
+
+    /// Connect over UDP to the address in the field.
+    pub fn connect_udp(&mut self) {
+        self.bench = None;
+        let address = self.udp_address.trim().to_owned();
+        self.attach(UdpTransport::open(&address).map(|t| Box::new(t) as Box<dyn Transport>));
+    }
+
     /// Drop the link. A stop goes out first.
     pub fn disconnect(&mut self) {
-        self.session.stop();
+        let now = self.now_ms();
+        self.session.stop(now);
         self.flush();
+        if let Some(r) = self.recorder.as_mut() {
+            r.event(now, "link", "disconnected");
+        }
         self.transport = None;
+        self.recorder = None;
         self.bench = None;
     }
 
@@ -177,21 +222,22 @@ impl BenchApp {
         }
     }
 
-    /// STOP: from the button and from the space bar.
+    /// STOP: from the button and from the space bar. The session repeats it until the drone
+    /// acknowledges.
     pub fn stop(&mut self) {
-        self.session.stop();
+        let now = self.now_ms();
+        self.session.stop(now);
         self.flush();
         self.motors.refusal = None;
     }
 
     fn flush(&mut self) {
-        if let Some(t) = self.transport.as_mut() {
-            for frame in self.session.take_outbox() {
-                t.send(&frame);
-            }
-        } else {
-            self.session.take_outbox();
-        }
+        let now = self.now_ms();
+        let transport: Option<&mut dyn Transport> = match self.transport.as_mut() {
+            Some(t) => Some(&mut **t),
+            None => None,
+        };
+        pump::flush(transport, &mut self.session, self.recorder.as_mut(), now);
     }
 
     /// Write the wizard's report under `reports/`.
@@ -214,94 +260,19 @@ impl BenchApp {
 
     fn pump(&mut self) {
         let now = self.now_ms();
-        if let Some(t) = self.transport.as_mut() {
-            for event in t.poll() {
-                self.session.on_event(now, event);
-            }
-            self.session.tick(now);
+        match self.transport.as_mut() {
+            Some(t) => pump::pump(t.as_mut(), &mut self.session, self.recorder.as_mut(), now),
+            None => self.flush(),
         }
-        self.flush();
         if self.session.closed.is_some() {
             self.transport = None;
+            self.recorder = None;
+        }
+        if let Some(e) = self.recorder.as_ref().and_then(Recorder::failed) {
+            self.record_error = Some(e.to_owned());
+            self.recorder = None;
         }
     }
-
-    /// `--demo`: what a person at the simulated bench might do in the first seconds, by script.
-    /// Every action goes through the same calls as the buttons and sliders.
-    fn demo(&mut self) {
-        let (Some(stage), Some(bench)) = (self.demo, self.bench.clone()) else {
-            return;
-        };
-        let now = self.now_ms();
-        let due = [2600, 3200, 3600, 4300, 4700, 5300];
-        if due.get(stage as usize).is_none_or(|t| now < *t) {
-            return;
-        }
-        self.demo = Some(stage + 1);
-        let Ok(mut b) = bench.lock() else { return };
-        match stage {
-            0 => {
-                b.pitch_deg = 18.0;
-                let o =
-                    mini_bench::wizard::judge(mini_bench::wizard::Step::Identify, &self.session.snapshot());
-                self.wizard.wizard.record(o);
-            }
-            1 => (b.pitch_deg, b.roll_deg) = (0.0, -12.0),
-            2 => {
-                b.roll_deg = 0.0;
-                self.session.set_props_off(true);
-            }
-            3 => {
-                self.motors.refusal = self
-                    .session
-                    .motor_test(now, 2, 150, 900)
-                    .err()
-                    .map(mini_bench::session::Refusal::text);
-            }
-            4 => b.yaw_rate_dps = 40.0,
-            _ => b.yaw_rate_dps = 0.0,
-        }
-    }
-
-    fn screenshot(&mut self, ctx: &egui::Context) {
-        let Some(path) = self.screenshot.clone() else {
-            return;
-        };
-        if let Some(rx) = &self.screenshot_rx {
-            if let Ok(result) = rx.try_recv() {
-                match result {
-                    Ok(()) => println!("screenshot saved to {}", path.display()),
-                    Err(e) => eprintln!("screenshot failed: {e}"),
-                }
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-            }
-            return;
-        }
-        // wait until the simulated drone has calibrated and the plots have something to show
-        if self.now_ms() < 6000 {
-            return;
-        }
-        let (tx, rx) = channel();
-        self.screenshot_rx = Some(rx);
-        let repaint = ctx.clone();
-        ctx.request_screenshot(move |image| {
-            let _ = tx.send(save_png(&path, &image));
-            repaint.request_repaint();
-        });
-    }
-}
-
-fn save_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), String> {
-    let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
-    let mut encoder = png::Encoder::new(
-        std::io::BufWriter::new(file),
-        image.width() as u32,
-        image.height() as u32,
-    );
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
-    writer.write_image_data(image.as_raw()).map_err(|e| e.to_string())
 }
 
 impl eframe::App for BenchApp {
