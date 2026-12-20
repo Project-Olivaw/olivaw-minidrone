@@ -114,7 +114,7 @@ export function Stick({
                 height: thumb,
                 borderRadius: thumb / 2,
                 backgroundColor: t.colors.accent,
-                borderWidth: 3,
+                borderWidth: t.sizes.lineHeavy,
                 borderColor: t.colors.surface,
               },
               t.shadows.float,
@@ -125,9 +125,7 @@ export function Stick({
       </GestureDetector>
       <Text variant="label" color="textMuted">
         {label}
-      </Text>
-      <Text variant="bodySmall" color="textFaint">
-        {hint}
+        <Text variant="bodySmall" color="textFaint">{`  ${hint}`}</Text>
       </Text>
     </View>
   );

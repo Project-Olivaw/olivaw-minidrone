@@ -17,6 +17,8 @@ function pairings(t: Theme): [string, string, string, number][] {
     ['warn on warnSoft', c.warn, c.warnSoft, 4.5],
     ['bad on badSoft', c.bad, c.badSoft, 4.5],
     ['textInverse on text (primary button)', c.textInverse, c.text, 4.5],
+    ['textInverse on bad (STOP)', c.textInverse, c.bad, 4.5],
+    ['textInverse on good', c.textInverse, c.good, 4.5],
   ];
 }
 

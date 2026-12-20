@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useFly } from '@/features/fly/store';
 import { useSettings } from '@/features/settings/store';
 import { setHapticsEnabled } from '@/lib/haptics';
 import { useAppFonts } from '@/ui/fonts';
@@ -23,6 +24,18 @@ export default function RootLayout() {
     void hydrate();
   }, [hydrate]);
   useEffect(() => setHapticsEnabled(haptics), [haptics]);
+
+  // One link for the whole app, opened again when the developer menu changes where it goes.
+  const transport = useSettings((s) => s.settings.transport);
+  const host = useSettings((s) => s.settings.host);
+  const stickMode = useSettings((s) => s.settings.stickMode);
+  const connect = useFly((s) => s.connect);
+  const disconnect = useFly((s) => s.disconnect);
+  useEffect(() => {
+    if (!hydrated) return;
+    connect();
+    return disconnect;
+  }, [hydrated, transport, host, stickMode, connect, disconnect]);
 
   const ready = (fontsLoaded || !!fontError) && hydrated;
   useEffect(() => {
@@ -56,6 +69,7 @@ function Routes() {
         <Stack.Screen name="index" />
         <Stack.Screen name="fly" options={{ gestureEnabled: false }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="developer" options={{ presentation: 'modal' }} />
       </Stack>
     </>
   );

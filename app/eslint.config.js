@@ -6,7 +6,18 @@ const prettier = require('eslint-config-prettier');
 module.exports = defineConfig([
   expoConfig,
   prettier,
-  { ignores: ['dist/*', '.expo/*', 'node_modules/*', 'assets/*', 'ios/*', 'android/*'] },
+  {
+    ignores: [
+      'dist/*',
+      '.expo/*',
+      'node_modules/*',
+      'assets/*',
+      'ios/*',
+      'android/*',
+      'modules/*/android/*',
+      'modules/*/ios/*',
+    ],
+  },
   {
     // Pure logic: no React, no Expo, no react-native. Vitest runs these on node.
     files: ['src/**/logic/**/*.ts'],

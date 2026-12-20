@@ -52,7 +52,7 @@ export function TrimPad({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
       <Nudge label={minus} hint={`Trim ${name} ${minus}`} onPress={() => onNudge(-1)} />
-      <View style={{ alignItems: 'center', minWidth: 70 }}>
+      <View style={{ alignItems: 'center', minWidth: t.sizes.valueMin }}>
         <Text variant="bodySmall" color="textFaint">
           {name} trim
         </Text>

@@ -38,7 +38,14 @@ export type Command =
     }
   | { type: 'arm' }
   | { type: 'stop' }
-  | { type: 'motorTest'; motor: number; dutyPermille: number; durationMs: number }
+  | {
+      type: 'motorTest';
+      motor: number;
+      dutyPermille: number;
+      durationMs: number;
+      /** The session token from the Token reply to PropsOff (protocol 2). Zero is never valid. */
+      token: number;
+    }
   | { type: 'throttleCap'; permille: number }
   | { type: 'ping' }
   | { type: 'propsOff'; confirmed: boolean }
@@ -78,7 +85,8 @@ function payload(command: Command): Uint8Array {
       v.setUint8(0, command.motor);
       v.setUint16(1, command.dutyPermille, true);
       v.setUint16(3, command.durationMs, true);
-      return buf.subarray(0, 5);
+      v.setUint16(5, command.token, true);
+      return buf.subarray(0, 7);
     case 'throttleCap':
       v.setUint16(0, command.permille, true);
       return buf.subarray(0, 2);

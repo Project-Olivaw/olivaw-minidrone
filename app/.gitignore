@@ -3,8 +3,8 @@ node_modules/
 dist/
 web-build/
 # Build output — never edit, never commit (expo prebuild regenerates them).
-ios/
-android/
+/ios
+/android
 *.orig.*
 *.jks
 *.p8
@@ -13,3 +13,7 @@ android/
 *.mobileprovision
 .DS_Store
 expo-env.d.ts
+modules/*/android/build/
+modules/*/android/.gradle/
+.kotlin/
+*.tsbuildinfo

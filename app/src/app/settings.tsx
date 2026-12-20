@@ -1,77 +1,12 @@
 import { useRouter } from 'expo-router';
-import { Switch, View } from 'react-native';
+import { Switch } from 'react-native';
 
 import { DRONE } from '@/drone/params.generated';
 import { DEFAULT_SETTINGS, useSettings } from '@/features/settings/store';
 import { Button } from '@/ui/Button';
+import { Choice, Row, Stepper } from '@/ui/Row';
 import { Screen } from '@/ui/Screen';
-import { THEME_MODES, useTheme } from '@/ui/ThemeProvider';
-import { Text } from '@/ui/Text';
-
-function Row({
-  title,
-  detail,
-  children,
-}: {
-  title: string;
-  detail?: string;
-  children: React.ReactNode;
-}) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: t.spacing.lg,
-        padding: t.spacing.md,
-        borderRadius: t.radii.control,
-        backgroundColor: t.colors.surface,
-        borderWidth: t.sizes.line,
-        borderColor: t.colors.border,
-      }}
-    >
-      <View style={{ flex: 1 }}>
-        <Text variant="bodyStrong">{title}</Text>
-        {detail ? (
-          <Text variant="bodySmall" color="textMuted">
-            {detail}
-          </Text>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-function Stepper({
-  value,
-  step,
-  min,
-  max,
-  digits,
-  onChange,
-}: {
-  value: number;
-  step: number;
-  min: number;
-  max: number;
-  digits: number;
-  onChange: (v: number) => void;
-}) {
-  const t = useTheme();
-  const move = (d: number) =>
-    onChange(Math.min(max, Math.max(min, Math.round((value + d * step) * 100) / 100)));
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
-      <Button label="less" tone="quiet" onPress={() => move(-1)} />
-      <Text variant="mono" style={{ minWidth: 44, textAlign: 'center' }}>
-        {value.toFixed(digits)}
-      </Text>
-      <Button label="more" tone="quiet" onPress={() => move(1)} />
-    </View>
-  );
-}
+import { useTheme } from '@/ui/ThemeProvider';
 
 export default function SettingsScreen() {
   const t = useTheme();
@@ -93,14 +28,43 @@ export default function SettingsScreen() {
           trackColor={{ true: t.colors.bad, false: t.colors.borderStrong }}
         />
       </Row>
-      <Row title="Stick dead zone" detail="Travel around the centre that does nothing.">
+      <Row
+        title="Stick mode"
+        detail="Mode 2: throttle and turn on the left stick. Mode 1: throttle on the right stick, forward and back on the left."
+      >
+        <Choice
+          value={s.stickMode}
+          options={[
+            { value: 2, label: 'Mode 2' },
+            { value: 1, label: 'Mode 1' },
+          ]}
+          onChange={(stickMode) => update({ stickMode })}
+        />
+      </Row>
+      <Row
+        title="Largest tilt"
+        detail={`What a full stick asks for, in degrees. The drone itself stops at ${DRONE.maxAngleDeg}.`}
+      >
         <Stepper
-          value={s.deadzone}
-          step={0.02}
-          min={0}
-          max={0.3}
-          digits={2}
-          onChange={(deadzone) => update({ deadzone })}
+          value={s.maxAngleDeg}
+          step={5}
+          min={5}
+          max={DRONE.maxAngleDeg}
+          unit=" deg"
+          onChange={(maxAngleDeg) => update({ maxAngleDeg })}
+        />
+      </Row>
+      <Row
+        title="Fastest turn"
+        detail={`What a full stick asks for, in degrees per second. The drone itself stops at ${DRONE.maxYawRateDps}.`}
+      >
+        <Stepper
+          value={s.maxYawRateDps}
+          step={30}
+          min={30}
+          max={DRONE.maxYawRateDps}
+          unit=" deg/s"
+          onChange={(maxYawRateDps) => update({ maxYawRateDps })}
         />
       </Row>
       <Row title="Stick curve" detail="1.0 is linear. Larger is gentler near the centre.">
@@ -113,6 +77,16 @@ export default function SettingsScreen() {
           onChange={(expo) => update({ expo })}
         />
       </Row>
+      <Row title="Stick dead zone" detail="Travel around the centre that does nothing.">
+        <Stepper
+          value={s.deadzone}
+          step={0.02}
+          min={0}
+          max={0.3}
+          digits={2}
+          onChange={(deadzone) => update({ deadzone })}
+        />
+      </Row>
       <Row
         title="Trims"
         detail={`Roll ${(s.trimRollCdeg / 100).toFixed(2)} deg, pitch ${(s.trimPitchCdeg / 100).toFixed(2)} deg. Kept on this phone; a drone that needs a lot of trim needs its level calibration instead.`}
@@ -123,22 +97,45 @@ export default function SettingsScreen() {
           onPress={() => update({ trimRollCdeg: 0, trimPitchCdeg: 0 })}
         />
       </Row>
+      <Row title="Battery shown in">
+        <Choice
+          value={s.batteryUnit}
+          options={[
+            { value: 'volts', label: 'volts' },
+            { value: 'percent', label: 'percent' },
+          ]}
+          onChange={(batteryUnit) => update({ batteryUnit })}
+        />
+      </Row>
       <Row title="Haptics">
         <Switch value={s.haptics} onValueChange={(haptics) => update({ haptics })} />
       </Row>
       <Row title="Appearance">
-        <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
-          {THEME_MODES.map((mode) => (
-            <Button
-              key={mode}
-              label={mode}
-              tone={s.themeMode === mode ? 'primary' : 'quiet'}
-              onPress={() => update({ themeMode: mode })}
-            />
-          ))}
-        </View>
+        <Choice
+          value={s.themeMode}
+          options={[
+            { value: 'system', label: 'system' },
+            { value: 'light', label: 'light' },
+            { value: 'dark', label: 'dark' },
+          ]}
+          onChange={(themeMode) => update({ themeMode })}
+        />
       </Row>
-      <Button label="Restore defaults" tone="quiet" onPress={() => update(DEFAULT_SETTINGS)} />
+      <Row
+        title="Developer"
+        detail={
+          s.transport === 'sim'
+            ? 'The app is talking to the simulated drone.'
+            : 'Simulated drone, link diagnostics.'
+        }
+      >
+        <Button label="Open" tone="quiet" onPress={() => router.push('/developer')} />
+      </Row>
+      <Button
+        label="Restore defaults"
+        tone="quiet"
+        onPress={() => update({ ...DEFAULT_SETTINGS, transport: s.transport, host: s.host })}
+      />
     </Screen>
   );
 }

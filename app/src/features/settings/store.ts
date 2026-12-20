@@ -1,11 +1,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
+import { DRONE } from '@/drone/params.generated';
+import type { StickMode } from '@/features/fly/logic/sticks';
+import type { TransportKind } from '@/features/link/transport';
 import type { ThemeMode } from '@/ui/ThemeProvider';
+
+export const BATTERY_UNITS = ['volts', 'percent'] as const;
+export type BatteryUnit = (typeof BATTERY_UNITS)[number];
 
 export interface Settings {
   deadzone: number;
   expo: number;
+  /** The pilot's own limits; never wider than the drone's (`clampLimits`). */
+  maxAngleDeg: number;
+  maxYawRateDps: number;
+  /** 2: throttle on the left stick. 1: throttle on the right stick. */
+  stickMode: StickMode;
+  batteryUnit: BatteryUnit;
   /** Client-side trims, hundredths of a degree. */
   trimRollCdeg: number;
   trimPitchCdeg: number;
@@ -16,16 +28,26 @@ export interface Settings {
   freeFlight: boolean;
   haptics: boolean;
   themeMode: ThemeMode;
+  /** Developer menu: the real drone over UDP, or the simulated one inside the app. */
+  transport: TransportKind;
+  /** Developer menu: another address for the drone. Empty: the drone's own (`DRONE.host`). */
+  host: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   deadzone: 0.08,
   expo: 1.6,
+  maxAngleDeg: DRONE.maxAngleDeg,
+  maxYawRateDps: DRONE.maxYawRateDps,
+  stickMode: 2,
+  batteryUnit: 'volts',
   trimRollCdeg: 0,
   trimPitchCdeg: 0,
   freeFlight: false,
   haptics: true,
   themeMode: 'system',
+  transport: 'udp',
+  host: '',
 };
 
 const KEY = '@olivaw/minidrone/settings/v1';

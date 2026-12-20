@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  clampLimits,
   NEUTRAL,
   NO_TRIM,
   nudgeTrim,
+  releasedStick,
+  restSticks,
   shape,
   throttleOf,
+  throttleSide,
   toSetpoint,
   TRIM_LIMIT_CDEG,
 } from './sticks';
@@ -95,5 +99,59 @@ describe('sticks', () => {
     for (let i = 0; i < 100; i++) v = nudgeTrim(v, 1);
     expect(v).toBe(TRIM_LIMIT_CDEG);
     expect(nudgeTrim(0, -1)).toBe(-25);
+  });
+
+  it('rest is throttle down and everything else centred, in both stick modes', () => {
+    const zero = { throttlePermille: 0, rollCdeg: 0, pitchCdeg: 0, yawRateDdps: 0 };
+    for (const mode of [1, 2] as const) {
+      expect(toSetpoint(restSticks(mode), shaping, limits, NO_TRIM, mode)).toEqual(zero);
+    }
+    expect(restSticks(2).left.y).toBe(-1);
+    expect(restSticks(1).right.y).toBe(-1);
+  });
+
+  it('a lifted finger leaves the throttle where it was and centres everything else', () => {
+    expect(throttleSide(2)).toBe('left');
+    expect(throttleSide(1)).toBe('right');
+    expect(releasedStick('left', 2, 0.4)).toEqual({ x: 0, y: 0.4 });
+    expect(releasedStick('right', 2, 0.4)).toEqual({ x: 0, y: 0 });
+    expect(releasedStick('left', 1, 0.4)).toEqual({ x: 0, y: 0 });
+    expect(releasedStick('right', 1, 0.4)).toEqual({ x: 0, y: 0.4 });
+  });
+
+  it('mode 1 swaps throttle and pitch between the sticks, and nothing else', () => {
+    const sticks = { left: { x: 1, y: 1 }, right: { x: -1, y: 0 } };
+    expect(toSetpoint(sticks, shaping, limits, NO_TRIM, 2)).toEqual({
+      throttlePermille: 1000,
+      rollCdeg: -2500,
+      pitchCdeg: 0,
+      yawRateDdps: -1800,
+    });
+    expect(toSetpoint(sticks, shaping, limits, NO_TRIM, 1)).toEqual({
+      throttlePermille: 479, // the bottom 4 percent of the travel is zero
+      rollCdeg: -2500,
+      pitchCdeg: 2500,
+      yawRateDdps: -1800,
+    });
+  });
+
+  it('the pilot can narrow the limits but never widen them past the drone', () => {
+    const drone = { maxAngleDeg: 25, maxYawRateDps: 180 };
+    expect(clampLimits({ maxAngleDeg: 10, maxYawRateDps: 90 }, drone)).toEqual({
+      maxAngleDeg: 10,
+      maxYawRateDps: 90,
+    });
+    expect(clampLimits({ maxAngleDeg: 80, maxYawRateDps: 900 }, drone)).toEqual(drone);
+    expect(clampLimits({ maxAngleDeg: Number.NaN, maxYawRateDps: -5 }, drone)).toEqual({
+      maxAngleDeg: 25,
+      maxYawRateDps: 1,
+    });
+    const gentle = clampLimits({ maxAngleDeg: 10, maxYawRateDps: 90 }, drone);
+    const full = { left: { x: 1, y: 1 }, right: { x: 1, y: 1 } };
+    expect(toSetpoint(full, shaping, gentle, NO_TRIM)).toMatchObject({
+      rollCdeg: 1000,
+      pitchCdeg: 1000,
+      yawRateDdps: -900,
+    });
   });
 });

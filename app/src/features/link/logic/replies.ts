@@ -85,7 +85,28 @@ export interface Param {
   max: number;
 }
 
-export type Reply = Telemetry | Ack | Info | Param;
+/** The answer to an accepted PropsOff: the token a motor test must carry (protocol 2). */
+export interface Token {
+  type: 'token';
+  seq: number;
+  commandSeq: number;
+  token: number;
+}
+
+/** Follows every telemetry frame (protocol 2). */
+export interface Status {
+  type: 'status';
+  seq: number;
+  ms: number;
+  /** Control ticks since boot (wraps). */
+  ticks: number;
+  /** The motor a running test drives, 0..3, or `NO_MOTOR`. */
+  testMotor: number;
+  testLeftMs: number;
+}
+export const NO_MOTOR = 0xff;
+
+export type Reply = Telemetry | Ack | Info | Param | Token | Status;
 export type DecodeError = 'length' | 'magic' | 'crc' | 'type' | 'value';
 export type Decoded = { ok: true; reply: Reply } | { ok: false; error: DecodeError };
 
@@ -186,6 +207,30 @@ export function decodeReply(frame: Uint8Array): Decoded {
         },
       };
     }
+    case 0x85:
+      if (n !== 4) return fail('length');
+      return {
+        ok: true,
+        reply: {
+          type: 'token',
+          seq,
+          commandSeq: v.getUint16(4, true),
+          token: v.getUint16(6, true),
+        },
+      };
+    case 0x86:
+      if (n !== 11) return fail('length');
+      return {
+        ok: true,
+        reply: {
+          type: 'status',
+          seq,
+          ms: v.getUint32(4, true),
+          ticks: v.getUint32(8, true),
+          testMotor: v.getUint8(12),
+          testLeftMs: v.getUint16(13, true),
+        },
+      };
     default:
       return fail('type');
   }

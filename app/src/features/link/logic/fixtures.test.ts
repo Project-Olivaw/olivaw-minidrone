@@ -1,14 +1,19 @@
+/// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { decodeCommand } from './commandDecode';
+import { crc16 } from './crc';
 import { encodeCommand, type Command, type ParamId } from './commands';
 import { fromHex, toHex } from './hex';
 import { decodeReply } from './replies';
+import { encodeReply } from './replyEncode';
 
 interface Case {
   name: string;
-  kind: 'command' | 'reply';
+  /** `legacy_command`: a layout of an older protocol that the drone still reads. */
+  kind: 'command' | 'reply' | 'legacy_command';
   hex: string;
   fields: Record<string, unknown>;
 }
@@ -42,6 +47,7 @@ function commandOf(typeByte: number, f: Record<string, unknown>): Command {
         motor: n('motor'),
         dutyPermille: n('duty_permille'),
         durationMs: n('duration_ms'),
+        token: n('token'),
       };
     case 0x05:
       return { type: 'throttleCap', permille: n('permille') };
@@ -67,7 +73,7 @@ const snake = (key: string) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}
 describe('shared protocol fixtures', () => {
   it('cover every frame type', () => {
     const types = new Set(cases.map((c) => fromHex(c.hex)[1]));
-    for (const t of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0x81, 0x82, 0x83, 0x84]) {
+    for (const t of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86]) {
       expect(types.has(t), `type ${t}`).toBe(true);
     }
   });
@@ -94,6 +100,63 @@ describe('shared protocol fixtures', () => {
       expect(flat).toEqual(c.fields);
     });
   }
+
+  for (const c of cases.filter((x) => x.kind !== 'reply')) {
+    it(`reads ${c.name} the way the firmware does (for the simulated drone)`, () => {
+      const bytes = fromHex(c.hex);
+      const got = decodeCommand(bytes);
+      expect(got.ok).toBe(true);
+      if (!got.ok) return;
+      expect(got.seq).toBe(c.fields.seq);
+      expect(got.command).toEqual(commandOf(bytes[1] ?? 0, c.fields));
+    });
+  }
+
+  for (const c of cases.filter((x) => x.kind === 'reply')) {
+    it(`writes ${c.name} to the same bytes as the firmware (for the simulated drone)`, () => {
+      const got = decodeReply(fromHex(c.hex));
+      expect(got.ok).toBe(true);
+      if (!got.ok) return;
+      expect(toHex(encodeReply(got.reply.seq, got.reply))).toBe(c.hex);
+    });
+  }
+
+  it('the drone side drops what the protocol says it drops', () => {
+    const hex = (name: string) => fromHex(cases.find((c) => c.name === name)?.hex ?? '');
+    const resealed = (bytes: Uint8Array, at: number, value: number) => {
+      const out = Uint8Array.from(bytes);
+      out[at] = value;
+      const crc = crc16(out, out.length - 2);
+      out[out.length - 2] = crc & 0xff;
+      out[out.length - 1] = crc >> 8;
+      return out;
+    };
+    const arm = hex('arm');
+    expect(decodeCommand(arm).ok).toBe(true);
+    // a wrong key, with a good checksum
+    expect(decodeCommand(resealed(arm, 4, 0x00))).toEqual({ ok: false, error: 'value' });
+    expect(decodeCommand(resealed(hex('props_off'), 4, 0x00))).toEqual({
+      ok: false,
+      error: 'value',
+    });
+    // an out-of-range enumeration, an unknown type, a reply sent to the drone
+    expect(decodeCommand(resealed(hex('get_param'), 4, 9))).toEqual({ ok: false, error: 'value' });
+    expect(decodeCommand(resealed(hex('calibrate_gyro'), 4, 3))).toEqual({
+      ok: false,
+      error: 'value',
+    });
+    expect(decodeCommand(resealed(hex('ping'), 1, 0x7f))).toEqual({ ok: false, error: 'type' });
+    expect(decodeCommand(hex('ack'))).toEqual({ ok: false, error: 'type' });
+    // a wrong length for the type, a wrong magic, a wrong checksum
+    const long = new Uint8Array(7);
+    long.set(hex('stop').subarray(0, 4));
+    expect(decodeCommand(resealed(long, 4, 0))).toEqual({ ok: false, error: 'length' });
+    expect(decodeCommand(resealed(arm, 0, 0xd7))).toEqual({ ok: false, error: 'magic' });
+    const flipped = Uint8Array.from(arm);
+    flipped[2] = (flipped[2] ?? 0) ^ 1;
+    expect(decodeCommand(flipped)).toEqual({ ok: false, error: 'crc' });
+    expect(decodeCommand(new Uint8Array(3))).toEqual({ ok: false, error: 'length' });
+  });
 
   it('refuses a damaged frame and a command sent back', () => {
     const good = cases.find((c) => c.name === 'ack');

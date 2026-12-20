@@ -27,8 +27,8 @@ export function Button({
   const look = {
     primary: { bg: c.text, fg: c.textInverse, border: c.text },
     quiet: { bg: c.surface, fg: c.text, border: c.border },
-    danger: { bg: c.bad, fg: '#FFFFFF', border: c.bad },
-    good: { bg: c.good, fg: '#FFFFFF', border: c.good },
+    danger: { bg: c.bad, fg: c.textInverse, border: c.bad },
+    good: { bg: c.good, fg: c.textInverse, border: c.good },
   }[tone];
   return (
     <Pressable
@@ -44,7 +44,7 @@ export function Button({
           alignItems: 'center',
           justifyContent: 'center',
           gap: t.spacing.sm,
-          minHeight: size === 'lg' ? 54 : t.sizes.tap,
+          minHeight: size === 'lg' ? t.sizes.tapLg : t.sizes.tap,
           paddingHorizontal: t.spacing.xl,
           borderRadius: t.radii.control,
           backgroundColor: look.bg,

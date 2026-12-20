@@ -11,7 +11,7 @@ import { Stick } from '@/features/fly/components/Stick';
 import { StopButton } from '@/features/fly/components/StopButton';
 import { TrimPad } from '@/features/fly/components/TrimPad';
 import { armBlockers } from '@/features/fly/logic/pilot';
-import { nudgeTrim } from '@/features/fly/logic/sticks';
+import { nudgeTrim, throttleSide, type Side } from '@/features/fly/logic/sticks';
 import { useFly } from '@/features/fly/store';
 import { useSettings } from '@/features/settings/store';
 import { Button } from '@/ui/Button';
@@ -22,6 +22,7 @@ const REFUSAL = {
   no_link: 'No link to the drone',
   throttle_high: 'Throttle stick must be down',
   not_ready: 'The drone is not ready',
+  stopping: 'A stop is still being sent',
 } as const;
 
 export default function Fly() {
@@ -29,24 +30,49 @@ export default function Fly() {
   const t = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { link, quality, telemetry, answers, error, stops } = useFly();
-  const connect = useFly((s) => s.connect);
-  const disconnect = useFly((s) => s.disconnect);
+  const { kind, link, quality, latencyMs, telemetry, answers, error, rests } = useFly();
+  const stopPending = useFly((s) => s.stopPending);
+  const throttleHeld = useFly((s) => s.throttleHeld);
   const stop = useFly((s) => s.stop);
   const arm = useFly((s) => s.arm);
-  const setSticks = useFly((s) => s.setSticks);
+  const setStick = useFly((s) => s.setStick);
   const settings = useSettings((s) => s.settings);
   const update = useSettings((s) => s.update);
 
-  useEffect(() => {
-    connect();
-    return disconnect;
-  }, [connect, disconnect]);
+  // leaving the screen, by any road, is a stop
+  useEffect(() => stop, [stop]);
 
   const live = link === 'live';
   const armed = live && telemetry?.state === 'armed';
   const blockers = live ? armBlockers(telemetry, DRONE.armLevelDeg) : ['No link to the drone'];
   const last = answers[0];
+  const throttle = throttleSide(settings.stickMode);
+  let message: [string, 'bad' | 'warn' | 'textFaint'] = [
+    last ? `${last.what}: ${last.code.replace(/_/g, ' ')}` : ' ',
+    'textFaint',
+  ];
+  if (error) message = [error, 'bad'];
+  if (throttleHeld) message = ['Lower the throttle stick to take control', 'warn'];
+  if (stopPending) message = ['STOP sent: no answer from the drone yet', 'bad'];
+
+  const stick = (side: Side) => (
+    <Stick
+      size={t.sizes.stick}
+      label={
+        side === throttle
+          ? side === 'left'
+            ? 'Throttle and turn'
+            : 'Throttle and sideways'
+          : side === 'left'
+            ? 'Forward and turn'
+            : 'Forward and sideways'
+      }
+      hint={side === throttle ? 'throttle stays put' : 'springs back'}
+      holdY={side === throttle}
+      resetKey={rests}
+      onChange={(x, y) => setStick(side, x, y)}
+    />
+  );
 
   return (
     <View
@@ -71,7 +97,14 @@ export default function Fly() {
           }}
         />
         <View style={{ flex: 1 }}>
-          <StatusBar link={link} quality={quality} telemetry={telemetry} />
+          <StatusBar
+            kind={kind}
+            link={link}
+            quality={quality}
+            latencyMs={latencyMs}
+            telemetry={telemetry}
+            batteryUnit={settings.batteryUnit}
+          />
         </View>
       </View>
 
@@ -83,52 +116,42 @@ export default function Fly() {
           justifyContent: 'space-between',
         }}
       >
-        <Stick
-          size={t.sizes.stick}
-          label="Throttle and turn"
-          hint="stays where you leave it"
-          holdY
-          resetKey={stops}
-          onChange={(x, y) => setSticks({ left: { x, y } })}
-        />
+        <View style={{ alignItems: 'center', gap: t.spacing.sm }}>
+          {stick('left')}
+          <TrimPad
+            name="Pitch"
+            valueCdeg={settings.trimPitchCdeg}
+            minus="back"
+            plus="fwd"
+            onNudge={(d) => update({ trimPitchCdeg: nudgeTrim(settings.trimPitchCdeg, d) })}
+          />
+        </View>
 
-        <View style={{ alignItems: 'center', gap: t.spacing.md }}>
-          <StopButton onPress={stop} />
+        <View style={{ flex: 1, alignItems: 'center', gap: t.spacing.md }}>
+          <StopButton pending={stopPending} onPress={stop} />
           <ArmHold
             armed={armed}
             blockers={blockers}
             onArm={() => {
               const refusal = arm();
-              if (refusal) useFly.setState({ error: REFUSAL[refusal] });
+              useFly.setState({ error: refusal ? REFUSAL[refusal] : null });
             }}
           />
-          <Text variant="bodySmall" color={error ? 'bad' : 'textFaint'}>
-            {error ?? (last ? `${last.what}: ${last.code.replace(/_/g, ' ')}` : ' ')}
+          <Text variant="bodySmall" color={message[1]} align="center" numberOfLines={2}>
+            {message[0]}
           </Text>
-          <View style={{ gap: t.spacing.xs }}>
-            <TrimPad
-              name="Roll"
-              valueCdeg={settings.trimRollCdeg}
-              minus="left"
-              plus="right"
-              onNudge={(d) => update({ trimRollCdeg: nudgeTrim(settings.trimRollCdeg, d) })}
-            />
-            <TrimPad
-              name="Pitch"
-              valueCdeg={settings.trimPitchCdeg}
-              minus="back"
-              plus="fwd"
-              onNudge={(d) => update({ trimPitchCdeg: nudgeTrim(settings.trimPitchCdeg, d) })}
-            />
-          </View>
         </View>
 
-        <Stick
-          size={t.sizes.stick}
-          label="Forward and sideways"
-          hint="springs back to level"
-          onChange={(x, y) => setSticks({ right: { x, y } })}
-        />
+        <View style={{ alignItems: 'center', gap: t.spacing.sm }}>
+          {stick('right')}
+          <TrimPad
+            name="Roll"
+            valueCdeg={settings.trimRollCdeg}
+            minus="left"
+            plus="right"
+            onNudge={(d) => update({ trimRollCdeg: nudgeTrim(settings.trimRollCdeg, d) })}
+          />
+        </View>
       </View>
     </View>
   );

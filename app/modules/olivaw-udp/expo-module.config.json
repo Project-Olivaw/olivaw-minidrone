@@ -1,0 +1,9 @@
+{
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["OlivawUdpModule"]
+  },
+  "android": {
+    "modules": ["com.projectolivaw.udp.OlivawUdpModule"]
+  }
+}

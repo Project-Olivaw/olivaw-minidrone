@@ -119,11 +119,17 @@ export const sizes = {
   icon: 18,
   iconLg: 22,
   tap: 44,
+  tapLg: 54,
   stick: 190,
-  stop: 84,
-  armHold: 64,
+  stop: 76,
+  stopWidth: 150,
+  armHold: 56,
   line: 1,
   lineStrong: 1.5,
+  lineHeavy: 3,
+  valueMin: 56,
+  fact: 96,
+  field: 180,
 } as const;
 
 /** Registered by `useAppFonts()` in `src/ui/fonts.ts`. */
