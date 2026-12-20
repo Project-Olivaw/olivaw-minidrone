@@ -1,5 +1,6 @@
 //! `Board::init`: peripherals in, typed parts out.
 
+use esp_hal::gpio::{Level, Output, OutputConfig};
 use esp_hal::peripherals::{FROM_CPU_INTR0, Peripherals, TIMG0, WIFI};
 
 use crate::battery::Battery;
@@ -75,15 +76,31 @@ pub struct Board {
     pub radio: Radio,
 }
 
+/// Drive a motor gate low and leave it so. The driver has no destructor in this esp-hal:
+/// letting it go keeps the pin an output at low level, which is what is wanted here.
+fn gate_low<'d>(pin: impl esp_hal::gpio::OutputPin + 'd) {
+    let _low = Output::new(pin, Level::Low, OutputConfig::default());
+}
+
 impl Board {
-    /// Split the peripherals along the board's wiring. No motor pin is driven here: the gates
-    /// stay low through the 10 kOhm pull-downs (R2, R4, R6, R8) until the control task
+    /// Split the peripherals along the board's wiring.
+    ///
+    /// The four gate pins are driven low before anything else. The 10 kOhm pull-downs (R2, R4,
+    /// R6, R8) are not enough by themselves: GPIO14 and GPIO15 (front left, front right) come
+    /// out of reset with their internal pull-up on, about 45 kOhm, which puts about 0.6 V on the
+    /// gate, inside the AO3416's 0.4 to 1.1 V threshold band. Until this line runs, the ROM and
+    /// the bootloader leave it that way: the front motors can twitch at every reset
+    /// (`docs/derivations/07-mosfet-stage.md`). The pins stay low until the control task
     /// configures LEDC at zero duty.
     ///
     /// # Errors
     ///
     /// [`BoardError::Spi`] or [`BoardError::Serial`] if a bus rejects its configuration.
-    pub fn init(p: Peripherals) -> Result<Self, BoardError> {
+    pub fn init(mut p: Peripherals) -> Result<Self, BoardError> {
+        gate_low(p.GPIO15.reborrow());
+        gate_low(p.GPIO13.reborrow());
+        gate_low(p.GPIO12.reborrow());
+        gate_low(p.GPIO14.reborrow());
         let imu_spi = ImuSpi::new(
             p.SPI2,
             p.GPIO18.into(),

@@ -161,7 +161,8 @@ led_gpio = 2                        # the DevKit's own LED, active high
 uart_tx_gpio = 1                    # UART0 to the CH340: the USB serial link
 uart_rx_gpio = 3
 sbus_rx_schematic_gpio = 4          # [schematic] H3 pin 1 is on net D4
-sbus_rx_vendor_fw_gpio = 16         # [vendor-fw] board_config.h. Not used here; [measure] with a continuity test
+sbus_rx_vendor_fw_gpio = 16         # [vendor-fw] the pack's board_config.h only; current upstream and an independent
+                                    #   firmware say 4 (docs/sources.md, row 4). Not used here; [measure] by continuity
 
 [pins_s3]
 # Only if the board that arrives is an ESP32-S3. [vendor-fw] board_config.h. Not built here yet.
