@@ -13,8 +13,8 @@ P = load()
 
 
 def test_mass_and_inertia_by_hand():
-    # derivations/01: 16 g board + 9.6 g DevKit + 20 g battery + 8.1 g guard + 4 * (5 + 1.5 + 0.8) g corners = 82.9 g
-    assert P.mass_kg == pytest.approx(0.0829)
+    # derivations/01: 16 g board + 9.6 g DevKit + 20 g battery + 8.0 g bumper + 4 * (5 + 1.5 + 0.8) g corners = 82.8 g
+    assert P.mass_kg == pytest.approx(0.0828)
     # the four corner masses alone give 4 * 7.3 g * (42.2 mm)^2 = 5.20e-5 kg m^2 about x: most of Ixx
     corners = 4 * 0.0073 * 0.0422**2
     assert corners == pytest.approx(5.20e-5, rel=1e-3)
@@ -25,7 +25,7 @@ def test_mass_and_inertia_by_hand():
 
 
 def test_hover_needs_a_bit_over_half_the_thrust():
-    assert P.hover_fraction == pytest.approx(0.0829 * G / 1.4, rel=1e-6)
+    assert P.hover_fraction == pytest.approx(0.0828 * G / 1.4, rel=1e-6)
     assert 0.45 < P.hover_fraction < 0.65, "over 0.65 there is no thrust left to control with"
 
 

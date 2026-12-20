@@ -26,15 +26,15 @@ pub const SERIAL_TELEMETRY_HZ: u32 = 25;
 
 // ---------------------------------------------------------------- airframe model
 /// All-up mass with the propeller guard, kg.
-pub const MASS_KG: f32 = 0.0829;
+pub const MASS_KG: f32 = 0.0828;
 /// Moments of inertia about x, y, z, kg m^2.
-pub const INERTIA_KG_M2: [f32; 3] = [8.16991598e-5, 8.48187598e-5, 0.00016218232];
+pub const INERTIA_KG_M2: [f32; 3] = [8.14410758e-5, 8.45606758e-5, 0.000161666152];
 /// Thrust of one motor at full duty, newton.
 pub const MOTOR_MAX_THRUST_N: f32 = 0.35;
 /// Linear part of the thrust curve: thrust / max = a d + (1 - a) d^2.
 pub const THRUST_LINEAR_FRACTION: f32 = 0.3;
 /// Share of the total thrust that holds a hover.
-pub const HOVER_THRUST_FRACTION: f32 = 0.580693775;
+pub const HOVER_THRUST_FRACTION: f32 = 0.5799933;
 
 // ---------------------------------------------------------------- mixer (M1 front right, M2 rear right, M3 rear left, M4 front left)
 /// Newton on each motor per newton metre of roll torque.

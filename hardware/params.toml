@@ -80,7 +80,11 @@ prop = "A"
 type = "8520 brushed coreless"      # [schematic] [bom]. The LISTING text says 716: [measure] the can with calipers
 can_diameter_mm = 8.5               # the "85" in 8520; [measure]
 can_length_mm = 20.0                # the "20" in 8520; [measure]
-can_top_above_pcb_mm = 6.0          # [measure] how far the can stands above the top face of the PCB
+can_top_above_pcb_mm = 19.0         # [measure] how far the can stands above the top face of the PCB. Chosen so the model's
+                                    #   propellers and bumper pass ABOVE the DevKit, which they overlap seen from above;
+                                    #   the real height is whatever the rubber ring and the mount give: measure it
+ring_wall_mm = 1.0                  # [measure] rubber ring between the can and the hole in the arm (drawing only)
+ring_height_mm = 4.0                # [measure]
 shaft_diameter_mm = 1.0             # [bom] "1 mm / 1.2 mm shaft": [measure] which one
 mass_g = 5.0                        # [measure] one motor with its leads on a 0.01 g scale. Typical figure for an 8520
 mount_mass_g = 1.5                  # [measure] the mount leg and the rubber ring of one motor
@@ -96,7 +100,7 @@ pwm_bits = 10                       # [vendor-fw] 10 bits; 80 MHz / 20 kHz leave
 
 [props]
 diameter_mm = 75.0                  # [measure] estimated from the vendor's photograph and the 82 mm bore of their cover
-hub_above_pcb_mm = 13.0             # [measure] height of the propeller disc above the top face of the PCB
+hub_above_pcb_mm = 25.0             # [measure] height of the propeller disc above the top face of the PCB
 thickness_mm = 5.0                  # [measure] swept height of the blades
 mass_g = 0.8                        # [measure]
 bore_mm = 1.0                       # [measure] must match the motor shaft
@@ -119,7 +123,7 @@ top_below_pcb_mm = 0.5              # [measure] gap between the underside of the
 [mass]
 pcb_g = 16.0                        # [measure] the soldered board: PCB, SMD parts, connectors, headers, IMU module
 devkit_g = 9.6                      # [measure] the ESP32 DevKit V1
-guard_g = 8.1                       # from hardware/cad/CAD_REPORT.md (PETG); build.py fails if it drifts by 20 percent
+guard_g = 8.0                       # from hardware/cad/CAD_REPORT.md (PETG); build.py fails if it drifts by 20 percent
 cg_above_pcb_mm = 0.0               # [measure] balance the drone on a ruler edge
 
 [aero]
@@ -135,6 +139,8 @@ pins_per_row = 15
 pitch_mm = 2.54
 header_height_mm = 8.5              # [measure] female header body
 standoff_mm = 11.0                  # [measure] top face of the drone PCB to the underside of the DevKit
+module_size_mm = [25.5, 18.0, 3.1]  # [measure] the shielded radio module on the DevKit: length, width, height (drawing only)
+usb_size_mm = [6.0, 8.0, 3.0]       # [measure] the USB connector body (drawing only)
 
 [pins]
 # Classic ESP32 GPIO numbers. [schematic] and [vendor-fw] agree on every line except sbus_rx.
@@ -205,6 +211,8 @@ mount_rotation = [[0, 1, 0], [-1, 0, 0], [0, 0, 1]]
 gyro_noise_dps_rms = 0.1            # [measure]
 accel_noise_g_rms = 0.01            # [measure]
 gyro_bias_dps = 2.0                 # [measure] worst case used by the simulator before calibration
+module_size_mm = [25.0, 15.0, 1.6]  # [measure] the IMU module board, for the drawings only. No source gives it, and no
+                                    #   source gives where it sits on the drone PCB: the silkscreen is the authority
 
 # ---------------------------------------------------------------------------------- control (designed in sim/)
 [control]
@@ -277,18 +285,21 @@ width_mm = 4.0
 press_fit_undersize_mm = 0.05
 
 [guard]
-# Our own propeller guard: one hoop around each propeller at blade height, a clip on each motor can.
+# Our own propeller bumper: a flat ring around each propeller, just under the blades, held by a clip on
+# each motor can. It keeps the blade tips off a wall. It is NOT a cage: fingers reach the blades from above.
 material = "PETG"
-wall_mm = 0.9                       # [design] two perimeters: every gram flies
-prop_clearance_mm = 2.5             # radial gap from the propeller tip to the hoop
-hoop_height_mm = 7.0                # the hoop covers the blade height with a margin
+prop_clearance_mm = 2.5             # ring inner radius = propeller radius + this
+ring_width_mm = 1.8                 # [design] radial
+ring_height_mm = 2.4                # [design]
 spoke_width_mm = 2.0
 spoke_height_mm = 1.6
+spoke_angles_deg = [0.0, 120.0, 240.0]   # from the outward diagonal; none points at the centre of the drone
 clip_height_mm = 5.0
 clip_wall_mm = 1.2
 clip_grip_mm = 0.1                  # the clip bore is the can diameter minus this
 clip_opening_deg = 100.0            # open towards the centre so it snaps onto the can from outside
-clip_top_below_can_top_mm = 0.5
+top_below_can_top_mm = 0.5          # the flat top face of the bumper sits this far under the top of the cans
+bridge_width_mm = 2.0               # joins neighbouring rings where they come closest
 
 [jig]
 # Soldering jig: holds the bare PCB flat and still, arms in channels, while parts are placed.
@@ -303,19 +314,19 @@ thumb_notch_mm = 16.0               # cut-outs to lift the board out
 # One-axis tether: the drone rolls about its x axis on two 623ZZ bearings.
 axis_height_mm = 110.0              # pivot above the table
 stop_angle_deg = 35.0               # mechanical stops
-upright_x_mm = 100.0                # centre plane of each upright
-upright_thickness_mm = 8.0
+upright_x_mm = 95.5                 # centre plane of each upright
+upright_thickness_mm = 6.0
 upright_width_mm = 44.0
-base_size_mm = [196.0, 80.0, 4.0]
+base_size_mm = [198.0, 80.0, 4.0]      # 198 mm: the bed is 200
 spine_width_mm = 10.0               # the cradle spine runs between the left and right propeller pairs
 spine_height_mm = 6.0
 deck_size_mm = [44.0, 32.0]         # under the battery, along x and y
 pad_thickness_mm = 1.5              # TPU pad between deck and battery
-strap_slot_mm = [3.0, 12.0]         # hook-and-loop strap, 10 mm wide
-end_plate_thickness_mm = 6.0
+strap_slot_mm = [3.0, 12.0]         # hook-and-loop strap, 10 mm wide, over the middle of the DevKit
+end_plate_thickness_mm = 5.0
 stop_peg_radius_mm = 14.0
 stop_peg_diameter_mm = 5.0
 ballast_drop_mm = 12.0
 pivot_friction_nm = 2.0e-5          # [measure] bearing drag: release from 20 degrees, count the swings
-cradle_ixx_kg_m2 = 8.2e-6           # from hardware/cad/CAD_REPORT.md; build.py checks it
+cradle_ixx_kg_m2 = 1.19e-5          # from hardware/cad/CAD_REPORT.md; build.py checks it
 pendulum_nm_per_rad = 3.0e-4        # [measure] m*g*l of the hanging assembly
