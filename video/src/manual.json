@@ -1,0 +1,249 @@
+{
+ "steps": [
+  {
+   "id": "A1",
+   "title": "Sort the parts and read the board",
+   "tag": "no soldering yet",
+   "need": [
+    "1 x drone board"
+   ],
+   "img": "05-board-by-function"
+  },
+  {
+   "id": "A2",
+   "title": "Board into the jig",
+   "tag": "`solder_jig`, optional",
+   "need": [
+    "1 x soldering jig",
+    "1 x drone board"
+   ],
+   "img": "a2"
+  },
+  {
+   "id": "B1",
+   "title": "Resistors",
+   "tag": "15 parts, 0603, either way round",
+   "need": [],
+   "img": "02-motor-channel"
+  },
+  {
+   "id": "B2",
+   "title": "Small capacitors",
+   "tag": "9 parts, either way round",
+   "need": [],
+   "img": "01-power"
+  },
+  {
+   "id": "B3",
+   "title": "Diodes",
+   "tag": "4 parts, SOD-123, POLARITY",
+   "need": [],
+   "img": "08-polarity"
+  },
+  {
+   "id": "B4",
+   "title": "Transistors and regulator",
+   "tag": "Q1 .. Q4 (SOT-23), U1 (SOT-89)",
+   "need": [],
+   "img": "09-three-leads"
+  },
+  {
+   "id": "B5",
+   "title": "LEDs",
+   "tag": "5 parts, 0805, POLARITY",
+   "need": [],
+   "img": "10-find-the-pads"
+  },
+  {
+   "id": "B6",
+   "title": "Big capacitors",
+   "tag": "C10, C11, POLARITY",
+   "need": [],
+   "img": "b6"
+  },
+  {
+   "id": "B7",
+   "title": "Connectors",
+   "tag": "U2 and U3 .. U6",
+   "need": [],
+   "img": "b7"
+  },
+  {
+   "id": "B8",
+   "title": "Sensor module",
+   "tag": "MPU1, 10 pads",
+   "need": [
+    "1 x MPU-6500 module"
+   ],
+   "img": "b8"
+  },
+  {
+   "id": "B9",
+   "title": "Headers",
+   "tag": "H1, H2, last",
+   "need": [
+    "1 x ESP32 DevKit"
+   ],
+   "img": "b9"
+  },
+  {
+   "id": "D1",
+   "title": "The battery's polarity",
+   "tag": "before anything is plugged in",
+   "need": [
+    "1 x 1S battery"
+   ],
+   "img": "08-polarity"
+  },
+  {
+   "id": "D2",
+   "title": "Power without the DevKit",
+   "tag": "battery only",
+   "need": [],
+   "img": "01-power"
+  },
+  {
+   "id": "D3",
+   "title": "Plug the DevKit in",
+   "tag": "battery unplugged",
+   "need": [
+    "1 x ESP32 DevKit"
+   ],
+   "img": "d3"
+  },
+  {
+   "id": "E1",
+   "title": "Motors into their mounts",
+   "tag": "4 times, NO propellers",
+   "need": [
+    "4 x 8520 motor"
+   ],
+   "img": "e1"
+  },
+  {
+   "id": "E2",
+   "title": "Prove each motor",
+   "tag": "NO propellers, battery in",
+   "need": [],
+   "img": "02-motor-channel"
+  },
+  {
+   "id": "F1",
+   "title": "Battery",
+   "tag": "under the board",
+   "need": [
+    "1 x 1S battery"
+   ],
+   "img": "f2"
+  },
+  {
+   "id": "F2",
+   "title": "Bumper",
+   "tag": "`guard`, optional, PETG",
+   "need": [
+    "1 x bumper"
+   ],
+   "img": "f3"
+  },
+  {
+   "id": "F3",
+   "title": "Propellers",
+   "tag": "only when the guide says so",
+   "need": [
+    "4 x propeller"
+   ],
+   "img": "f1"
+  },
+  {
+   "id": "G1",
+   "title": "Uprights",
+   "tag": "2 times",
+   "need": [
+    "2 x rig upright",
+    "4 x M3 insert",
+    "2 x 623 bearing"
+   ],
+   "img": "g1"
+  },
+  {
+   "id": "G2",
+   "title": "Cradle",
+   "tag": "",
+   "need": [
+    "1 x rig cradle",
+    "3 x M3 insert",
+    "1 x TPU pad",
+    "1 x M3 x 16"
+   ],
+   "img": "g2"
+  },
+  {
+   "id": "G3",
+   "title": "Base, uprights, cradle",
+   "tag": "",
+   "need": [
+    "1 x rig base",
+    "4 x M3 x 8",
+    "2 x M3 x 12"
+   ],
+   "img": "g3"
+  },
+  {
+   "id": "G4",
+   "title": "Drone on the rig",
+   "tag": "propellers still off",
+   "need": [
+    "1 x strap"
+   ],
+   "img": "g4"
+  }
+ ],
+ "pics": [
+  "01-power",
+  "01b-battery-divider",
+  "02-motor-channel",
+  "03-devkit-imu",
+  "04-motor-layout",
+  "05-board-by-function",
+  "06-two-pad-part",
+  "07-joints",
+  "08-polarity",
+  "09-three-leads",
+  "10-find-the-pads",
+  "a2",
+  "b6",
+  "b7",
+  "b8",
+  "b9",
+  "d3",
+  "e1",
+  "f1",
+  "f2",
+  "f3",
+  "g1",
+  "g2",
+  "g3",
+  "g4",
+  "hero",
+  "map",
+  "part-batplug",
+  "part-battery",
+  "part-board",
+  "part-brg_623",
+  "part-cap",
+  "part-devkit",
+  "part-guard",
+  "part-header",
+  "part-imu",
+  "part-jig",
+  "part-motor",
+  "part-plug",
+  "part-prop",
+  "part-rig_base",
+  "part-rig_cradle",
+  "part-rig_pad",
+  "part-rig_upright",
+  "part-ring",
+  "part-strap"
+ ]
+}
