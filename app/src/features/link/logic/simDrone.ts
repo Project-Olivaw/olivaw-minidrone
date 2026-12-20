@@ -30,8 +30,9 @@ const SESSION_MS = 10000; // docs/protocol.md
 const MOTOR_TEST_MAX_PERMILLE = 300; // docs/protocol.md
 const MOTOR_TEST_MAX_MS = 3000; // docs/protocol.md
 const CALIBRATION_MS = 1500; // sim only
-const TILT_LIMIT_DEG = 65; // sim only
-const CRITICAL_HOLD_MS = 1000; // sim only
+const TILT_LIMIT_DEG = 65; // docs/protocol.md, behaviour
+const CRITICAL_HOLD_MS = 1000; // docs/protocol.md, behaviour
+const NO_BATTERY_MV = 2500; // docs/protocol.md: under this nothing is connected
 const SAG_MV = 250; // sim only: voltage drop at full throttle
 const LAG_S = 0.12; // sim only: how fast the attitude follows the setpoint
 
@@ -97,8 +98,8 @@ export class SimDrone {
   }
 
   private measuredMv(): number {
-    if (this.batteryMv <= 0) return 0;
-    return Math.max(0, Math.round(this.batteryMv - (SAG_MV * this.throttle) / 1000));
+    const mv = Math.round(this.batteryMv - (SAG_MV * this.throttle) / 1000);
+    return mv < NO_BATTERY_MV ? 0 : mv;
   }
 
   private disarm(reason: Reason): void {
@@ -240,7 +241,8 @@ export class SimDrone {
       if (this.inner === 'motor_test') this.inner = 'disarmed';
     }
     if (this.inner === 'armed') {
-      const critical = this.batteryMv > 0 && this.measuredMv() < this.config.batteryCriticalMv;
+      const mv = this.measuredMv();
+      const critical = mv > 0 && mv < this.config.batteryCriticalMv;
       this.criticalSinceMs = critical ? (this.criticalSinceMs ?? ms) : null;
       const flat = this.criticalSinceMs !== null && ms - this.criticalSinceMs >= CRITICAL_HOLD_MS;
       if (!this.linkAlive(ms) || flat) {

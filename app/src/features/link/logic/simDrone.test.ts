@@ -115,7 +115,9 @@ describe('simulated drone', () => {
     b.drone.batteryMv = 3400;
     b.run(100);
     expect(b.ack({ type: 'arm' })).toBe('battery_low');
-    b.drone.batteryMv = 0; // USB power alone reads as no battery
+    b.drone.batteryMv = 2400; // under 2.5 V nothing is connected: reported as 0
+    b.run(100);
+    expect(b.last.vbatMv).toBe(0);
     expect(b.ack({ type: 'arm' })).toBe('battery_low');
     b.drone.batteryMv = 4000;
     b.drone.tip();

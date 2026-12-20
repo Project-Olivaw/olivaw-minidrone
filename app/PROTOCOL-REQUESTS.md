@@ -7,34 +7,30 @@ the choice can be confirmed or changed in the document.
 
 ## Open
 
-1. **Order and loss of replies.** The document gives every reply a sequence number but does not
-   say whether it is one counter for all reply types, or that a receiver may use it to detect
-   reordering. The app does not use it: it drops a Telemetry frame whose `ms` is up to 2 s older
-   than the newest one it has (a late datagram) and accepts one that is older than that (a
-   rebooted drone). Request: say what the reply sequence number may be relied on for.
+1. **Constants the app cannot generate.** `app/src/drone/params.generated.ts` has the link
+   timeout and the arming limits, but not the failsafe ramp (1.5 s), the session timeout
+   (10 s), the tilt limit (65 degrees), the hold time of the critical battery voltage (1 s) or
+   the voltage under which no battery is reported (2.5 V). All five are in the document now,
+   and the simulated drone in the app (`src/features/link/logic/simDrone.ts`) types them from
+   it. Request: export them from `hardware/params.toml` through `mini codegen`, so a change in
+   one place cannot leave the simulated drone behind.
 
-2. **Two ground stations.** "The drone answers and sends telemetry to whoever sent the last valid
-   frame." A second phone or the desktop app sending a single Ping over Wi-Fi therefore takes
-   the telemetry away from the phone that is flying; that phone then sees its link as lost and
-   sends zero throttle, while the drone still follows its setpoints. Request: while armed, keep
-   telemetry with the sender of the setpoints, or state that a second station must not talk.
-
-3. **Constants the app cannot generate.** `app/src/drone/params.generated.ts` has the link
-   timeout and the arming limits, but not the failsafe ramp (1.5 s in the document), the session
-   timeout (10 s in the document), the tilt limit, the hold time of the critical battery
-   voltage, or the voltage under which no battery is reported. The simulated drone in the app
-   types the first two from the document and invents the last three ("sim only" in
-   `src/features/link/logic/simDrone.ts`: 65 degrees, 1 s, any voltage above zero). Request:
-   export them from `hardware/params.toml` through `mini codegen`, and give the tilt limit and
-   the battery rule in the behaviour section, since they change what `reason` the pilot sees.
-
-4. **Link quality.** There is no signal strength in Telemetry or Status. The app shows the share
+2. **Link quality.** There is no signal strength in Telemetry or Status. The app shows the share
    of the expected telemetry frames (50 Hz) that arrived in the last second, and the round trip
    of a Ping. Request (optional): the access point's RSSI for the connected station in Status.
 
-5. **A protocol version the app does not speak.** The document says to bump `proto` when a
-   layout changes, not what a client should do when it meets another number. The app refuses to
-   arm unless Info says `proto` = 2, and shows why. Request: confirm that rule.
+## Answered in commit 9ebfca0 (kept for the record)
+
+- **Order and loss of replies.** The drone numbers everything it sends from one counter; it may
+  be used to notice loss, not to reorder, and `ms` tells a late datagram from a reboot. That is
+  what the app does: it drops a Telemetry frame whose `ms` is up to 2 s older than the newest
+  one it has and accepts one older than that as a rebooted drone.
+- **Two ground stations.** While armed or in failsafe, telemetry stays with the station it was
+  already going to, so a second station's ping no longer blinds the phone that is flying.
+- **Tilt, IMU and battery rules** are in the behaviour section. The simulated drone follows
+  them (65 degrees, 2.5 V, 3.2 V for 1 s).
+- **Another protocol version.** "Must not arm ... may show telemetry and may always send Stop":
+  the app refuses to arm unless Info says `proto` = 2, shows why, and STOP is never gated.
 
 ## Settled by version 2 (kept for the record)
 
