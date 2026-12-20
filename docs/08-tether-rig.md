@@ -30,8 +30,9 @@ Assembly: the manual's chapter G, four steps with pictures.
 ## Mount the drone
 
 Propellers off for the mounting. Battery in its bracket, lead reachable. The drone sits on the
-pad with its nose along the axle; the strap goes over the middle of the DevKit, between the
-front and rear propellers.
+pad with its nose along the axle; the strap passes over the board and under the cradle (manual,
+step G4). It must not press on a part, a wire or the DevKit, and no propeller disc may reach
+it. Tug the drone: it must not shift.
 
 - Turn the cradle by hand to both stops. Nothing may touch: propeller tips (fit one propeller
   loosely and turn it by hand at each corner), wires, the USB plug if it is in.
