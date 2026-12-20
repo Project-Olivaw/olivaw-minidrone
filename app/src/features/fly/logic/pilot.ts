@@ -10,16 +10,16 @@
  * - Their throttle and yaw are zero unless the drone says it is armed, telemetry is fresh, no
  *   stop is waiting for its answer, and the throttle stick has been at the bottom since the
  *   last time any of those was false. A raised stick never starts the motors by itself.
- * - Arming is only requested with the throttle stick down, fresh telemetry and no stop pending.
+ * - Arming is only requested with the throttle stick down, fresh telemetry, no stop pending,
+ *   a drone that speaks this protocol version, and the throttle cap confirmed by telemetry.
  */
-import { COMMAND_TYPE, encodeCommand, type Command } from '../../link/logic/commands';
 import {
-  decodeReply,
-  FLAG,
-  type AckCode,
-  type Info,
-  type Telemetry,
-} from '../../link/logic/replies';
+  COMMAND_TYPE,
+  encodeCommand,
+  PROTO_VERSION,
+  type Command,
+} from '../../link/logic/commands';
+import { decodeReply, type AckCode, type Info, type Telemetry } from '../../link/logic/replies';
 import { Latency } from './latency';
 import { LoopRate } from './loopRate';
 import { FixedRate } from './scheduler';
@@ -40,7 +40,8 @@ export interface PilotConfig {
 }
 
 export type LinkState = 'waiting' | 'live' | 'lost';
-export type ArmRefusal = 'no_link' | 'throttle_high' | 'not_ready' | 'stopping';
+export type ArmRefusal =
+  'no_link' | 'throttle_high' | 'not_ready' | 'stopping' | 'protocol' | 'cap_pending';
 
 export interface Answer {
   what: string;
@@ -161,6 +162,11 @@ export class Pilot {
     if (this.link(nowMs) !== 'live') return 'no_link';
     if (stick.throttlePermille > this.config.armThrottlePermille) return 'throttle_high';
     if (this.telemetry?.state !== 'disarmed') return 'not_ready';
+    // never fly a drone whose frames may mean something else
+    if (this.info?.proto !== PROTO_VERSION) return 'protocol';
+    // the tether cap must be in force on the drone before the motors may start
+    if (this.wantedCap !== null && this.telemetry.throttleCapPermille !== this.wantedCap)
+      return 'cap_pending';
     this.push({ type: 'arm' });
     return null;
   }
@@ -189,7 +195,8 @@ export class Pilot {
       const go = flying && this.throttleOpen;
       this.push({
         type: 'setpoint',
-        throttlePermille: go ? stick.throttlePermille : 0,
+        // the cap is the drone's to enforce; the phone does not ask for more either
+        throttlePermille: go ? Math.min(stick.throttlePermille, this.wantedCap ?? 1000) : 0,
         rollCdeg: stick.rollCdeg,
         pitchCdeg: stick.pitchCdeg,
         yawRateDdps: go ? stick.yawRateDdps : 0,
@@ -259,21 +266,4 @@ export class Pilot {
         break;
     }
   }
-}
-
-/** Why the drone would refuse to arm right now, read from telemetry. Empty: it should accept. */
-export function armBlockers(t: Telemetry | null, armLevelDeg: number): string[] {
-  if (!t) return ['No telemetry yet'];
-  const out: string[] = [];
-  if (t.state === 'calibrating') out.push('Calibrating: keep it still');
-  if (t.state === 'failsafe') out.push('Failsafe: the drone is coming down');
-  if (t.state === 'motor_test') out.push('A motor test is running');
-  if (!(t.flags & FLAG.imuOk)) out.push('The IMU does not answer');
-  if (!(t.flags & FLAG.gyroCalibrated)) out.push('Gyro not calibrated');
-  if (!(t.flags & FLAG.batteryPresent)) out.push('No battery');
-  else if (t.flags & FLAG.batteryLow) out.push('Battery low');
-  const [roll, pitch] = t.rpyCdeg;
-  if (Math.abs(roll) > armLevelDeg * 100 || Math.abs(pitch) > armLevelDeg * 100)
-    out.push('Not level');
-  return out;
 }

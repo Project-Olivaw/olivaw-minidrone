@@ -46,8 +46,11 @@ export const DEFAULT_SETTINGS: Settings = {
   freeFlight: false,
   haptics: true,
   themeMode: 'system',
-  transport: 'udp',
-  host: '',
+  // A debug bundle can start somewhere else, for a simulator that nobody can tap:
+  //   EXPO_PUBLIC_OLIVAW_TRANSPORT=sim pnpm start
+  //   EXPO_PUBLIC_OLIVAW_HOST=127.0.0.1 pnpm start   (with `pnpm sim-drone` running)
+  transport: process.env.EXPO_PUBLIC_OLIVAW_TRANSPORT === 'sim' ? 'sim' : 'udp',
+  host: process.env.EXPO_PUBLIC_OLIVAW_HOST ?? '',
 };
 
 const KEY = '@olivaw/minidrone/settings/v1';

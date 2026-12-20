@@ -45,7 +45,12 @@ export function Screen({
         {action}
       </View>
     ) : null;
-  const pad = { paddingHorizontal: t.spacing.lg, paddingTop: insets.top + t.spacing.md };
+  // landscape: the camera island and the rounded corners are on the left and right edges
+  const pad = {
+    paddingLeft: insets.left + t.spacing.lg,
+    paddingRight: insets.right + t.spacing.lg,
+    paddingTop: insets.top + t.spacing.md,
+  };
   return (
     <View style={[{ flex: 1, backgroundColor: t.colors.bg }, style]}>
       {scroll ? (

@@ -7,6 +7,8 @@
  */
 import { crc16 } from './crc';
 
+/** The protocol version this module implements (`proto` in the Info reply). */
+export const PROTO_VERSION = 2;
 export const MAGIC = 0xd8;
 export const ARM_KEY = 0xa55a;
 export const PROPS_OFF_KEY = 0x0ff5;

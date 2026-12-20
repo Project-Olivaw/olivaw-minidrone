@@ -35,7 +35,7 @@ class Flight {
   private random: () => number;
 
   constructor(
-    private loss = 0,
+    public loss = 0,
     seed = 1,
   ) {
     this.random = mulberry32(seed);
@@ -91,22 +91,21 @@ describe('whole flights against the simulated drone', () => {
   });
 
   it('STOP gets through a link that loses most datagrams, on every seed tried', () => {
-    let flights = 0;
     for (let seed = 1; seed <= 25; seed++) {
-      const f = new Flight(0.7, seed);
+      const f = new Flight(0, seed);
       f.run(2500);
-      for (let i = 0; i < 200 && f.drone.state(f.now) !== 'armed'; i++) {
-        f.pilot.arm(f.now, f.stick);
-        f.run(60);
-      }
-      if (f.drone.state(f.now) !== 'armed') continue; // this seed never got an arm through
-      flights += 1;
+      expect(f.pilot.arm(f.now, f.stick)).toBeNull();
+      f.run(100);
+      f.sticks = { left: { x: 0, y: 0.6 }, right: { x: 0, y: 0 } };
+      f.run(500);
+      expect(f.drone.state(f.now)).toBe('armed');
+      // the link turns bad: seven datagrams in ten are lost, each way
+      f.loss = 0.7;
       f.pilot.stop();
-      f.run(2000);
-      expect(f.drone.state(f.now), `seed ${seed}`).not.toBe('armed');
+      f.run(1000);
+      expect(f.drone.state(f.now), `seed ${seed}`).toBe('disarmed');
       expect(f.pilot.stopPending(), `seed ${seed}`).toBe(false);
     }
-    expect(flights).toBeGreaterThanOrEqual(20);
   });
 
   it('with the radio gone the phone keeps sending STOP, and the drone lands itself', () => {

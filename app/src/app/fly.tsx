@@ -10,8 +10,8 @@ import { StatusBar } from '@/features/fly/components/StatusBar';
 import { Stick } from '@/features/fly/components/Stick';
 import { StopButton } from '@/features/fly/components/StopButton';
 import { TrimPad } from '@/features/fly/components/TrimPad';
-import { armBlockers } from '@/features/fly/logic/pilot';
-import { nudgeTrim, throttleSide, type Side } from '@/features/fly/logic/sticks';
+import { appBlockers, armBlockers } from '@/features/fly/logic/blockers';
+import { nudgeTrim, releasedStick, throttleSide, type Side } from '@/features/fly/logic/sticks';
 import { useFly } from '@/features/fly/store';
 import { useSettings } from '@/features/settings/store';
 import { Button } from '@/ui/Button';
@@ -23,6 +23,8 @@ const REFUSAL = {
   throttle_high: 'Throttle stick must be down',
   not_ready: 'The drone is not ready',
   stopping: 'A stop is still being sent',
+  protocol: 'The firmware speaks another protocol version',
+  cap_pending: 'The drone has not accepted the throttle cap yet',
 } as const;
 
 export default function Fly() {
@@ -30,7 +32,7 @@ export default function Fly() {
   const t = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { kind, link, quality, latencyMs, telemetry, answers, error, rests } = useFly();
+  const { kind, link, quality, latencyMs, telemetry, info, answers, error, rests } = useFly();
   const stopPending = useFly((s) => s.stopPending);
   const throttleHeld = useFly((s) => s.throttleHeld);
   const stop = useFly((s) => s.stop);
@@ -44,7 +46,10 @@ export default function Fly() {
 
   const live = link === 'live';
   const armed = live && telemetry?.state === 'armed';
-  const blockers = live ? armBlockers(telemetry, DRONE.armLevelDeg) : ['No link to the drone'];
+  const wantedCap = settings.freeFlight ? 1000 : DRONE.rigThrottleCapPermille;
+  const blockers = live
+    ? [...appBlockers(info, telemetry, wantedCap), ...armBlockers(telemetry, DRONE.armLevelDeg)]
+    : ['No link to the drone'];
   const last = answers[0];
   const throttle = throttleSide(settings.stickMode);
   let message: [string, 'bad' | 'warn' | 'textFaint'] = [
@@ -71,6 +76,10 @@ export default function Fly() {
       holdY={side === throttle}
       resetKey={rests}
       onChange={(x, y) => setStick(side, x, y)}
+      onRelease={(y) => {
+        const rest = releasedStick(side, settings.stickMode, y);
+        setStick(side, rest.x, rest.y);
+      }}
     />
   );
 

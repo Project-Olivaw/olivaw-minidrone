@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { COMMAND_TYPE } from '../../link/logic/commands';
 import { crc16 } from '../../link/logic/crc';
 import { FLAG, type DroneState } from '../../link/logic/replies';
-import { armBlockers, Pilot } from './pilot';
+import { encodeReply } from '../../link/logic/replyEncode';
+import { appBlockers, armBlockers } from './blockers';
+import { Pilot } from './pilot';
 import type { Setpoint } from './sticks';
 
 const config = {
@@ -38,6 +40,19 @@ function ack(commandType: number, code: number, commandSeq = 0): Uint8Array {
   f.set([0xd8, 0x82, 0, 0, commandType, commandSeq & 0xff, commandSeq >> 8, code]);
   new DataView(f.buffer).setUint16(8, crc16(f, 8), true);
   return f;
+}
+
+function info(proto = 2): Uint8Array {
+  return encodeReply(1, {
+    type: 'info',
+    proto,
+    fw: [0, 1, 0],
+    board: 0,
+    whoAmI: 0x70,
+    motorTestMaxPermille: 300,
+    motorTestMaxMs: 3000,
+    loopHz: 500,
+  });
 }
 
 const types = (frames: Uint8Array[]) => frames.map((f) => f[1]);
@@ -202,12 +217,21 @@ describe('pilot', () => {
     expect(p.arm(10, idle)).toBe('not_ready');
     p.onDatagram(20, telemetry('disarmed'));
     expect(p.arm(30, { ...idle, throttlePermille: 51 })).toBe('throttle_high');
+    // a drone that has not said which protocol it speaks, or speaks another one
+    expect(p.arm(30, idle)).toBe('protocol');
+    p.onDatagram(30, info(1));
+    expect(p.arm(30, idle)).toBe('protocol');
+    p.onDatagram(30, info());
+    // the tether cap was asked for and telemetry does not show it yet
+    p.setThrottleCap(300);
+    expect(p.arm(30, idle)).toBe('cap_pending');
+    p.onDatagram(30, telemetry('disarmed', READY, 300, 0, 30));
     expect(types(p.take())).toEqual([]);
     expect(p.arm(30, idle)).toBeNull();
     expect(types(p.take())).toEqual([COMMAND_TYPE.arm]);
     expect(p.arm(900, idle)).toBe('no_link');
     p.stop();
-    p.onDatagram(900, telemetry('disarmed', READY, 1000, 0, 900));
+    p.onDatagram(900, telemetry('disarmed', READY, 300, 0, 900));
     expect(p.arm(910, idle)).toBe('stopping');
   });
 
@@ -270,6 +294,16 @@ describe('pilot', () => {
     expect(p.badFrames).toBe(0);
   });
 
+  it('does not ask for more throttle than the cap it set', () => {
+    const p = flying();
+    p.setThrottleCap(300);
+    p.tick(20, up);
+    expect(setpointOf(p.take()).throttle).toBe(300);
+    p.setThrottleCap(1000);
+    p.tick(40, up);
+    expect(setpointOf(p.take()).throttle).toBe(700);
+  });
+
   it('names what blocks arming', () => {
     const view = (bytes: Uint8Array) => {
       const p = new Pilot(config);
@@ -284,6 +318,23 @@ describe('pilot', () => {
     expect(view(telemetry('calibrating', FLAG.imuOk | FLAG.batteryPresent))).toEqual([
       'Calibrating: keep it still',
       'Gyro not calibrated',
+    ]);
+    const t = (cap: number) => {
+      const p = new Pilot(config);
+      p.onDatagram(0, telemetry('disarmed', READY, cap));
+      p.onDatagram(0, info());
+      return [p.info, p.telemetry] as const;
+    };
+    expect(appBlockers(null, null, 300)).toEqual(['Waiting for the firmware version']);
+    expect(appBlockers(...t(300), 300)).toEqual([]);
+    expect(appBlockers(...t(1000), null)).toEqual([]);
+    expect(appBlockers(...t(1000), 300)).toEqual([
+      'Waiting for the drone to accept the throttle cap',
+    ]);
+    const old = new Pilot(config);
+    old.onDatagram(0, info(1));
+    expect(appBlockers(old.info, null, null)).toEqual([
+      'Firmware speaks protocol 1, this app speaks 2',
     ]);
   });
 });

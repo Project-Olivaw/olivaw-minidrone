@@ -21,6 +21,7 @@ export function Stick({
   holdY = false,
   resetKey = 0,
   onChange,
+  onRelease,
 }: {
   size: number;
   label: string;
@@ -29,6 +30,8 @@ export function Stick({
   /** When this changes the stick goes back to rest (bottom for a held axis). */
   resetKey?: number;
   onChange: (x: number, y: number) => void;
+  /** The finger lifted; `y` is where it left the stick. */
+  onRelease: (y: number) => void;
 }) {
   const t = useTheme();
   const thumb = size * 0.32;
@@ -38,6 +41,7 @@ export function Stick({
   const ty = useSharedValue(rest);
   const active = useSharedValue(0);
   const report = useCallback((x: number, y: number) => onChange(x, y), [onChange]);
+  const release = useCallback((y: number) => onRelease(y), [onRelease]);
 
   useEffect(() => {
     tx.set(withSpring(0, t.motion.spring));
@@ -58,12 +62,9 @@ export function Stick({
     .onFinalize(() => {
       active.set(0);
       tx.set(withSpring(0, t.motion.spring));
-      if (holdY) {
-        runOnJS(report)(0, -ty.get() / travel);
-      } else {
-        ty.set(withSpring(0, t.motion.spring));
-        runOnJS(report)(0, 0);
-      }
+      if (!holdY) ty.set(withSpring(0, t.motion.spring));
+      // what the released stick asks for is decided in `logic/sticks.ts`, not here
+      runOnJS(release)(-ty.get() / travel);
     });
 
   const thumbStyle = useAnimatedStyle(() => ({
