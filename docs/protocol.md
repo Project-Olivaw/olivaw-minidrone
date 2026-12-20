@@ -30,6 +30,13 @@ CRC-16/CCITT-FALSE: polynomial `0x1021`, initial value `0xFFFF`, no reflection, 
 the check value of the ASCII text `123456789` is `0x29B1`. The longest frame is 64 bytes
 (telemetry is 59).
 
+**Sequence numbers.** A ground station numbers its commands as it likes; an Ack, Token or Param
+answer repeats the number of the command it answers in its payload. The drone numbers
+everything it sends from one counter shared by all reply types and both transports, starting at
+1 after boot and wrapping at 65535. It may be used to notice lost frames. It must not be used to
+reorder, and a drone that reboots starts again at 1: use `ms` in Telemetry and Status to tell a
+late datagram from a reboot.
+
 A receiver drops a frame with a wrong length for its type, a wrong magic, a wrong checksum, an
 unknown type, a wrong key or an out-of-range enumeration, and counts it. It never answers a bad
 frame.
@@ -39,8 +46,12 @@ frame.
 **Wi-Fi.** The drone is an access point: SSID `olivaw-mini-` followed by the last two bytes of
 its MAC address in hex, WPA2 password `props-off-1st` (one place: `hardware/params.toml`
 `[link]`; change it in your fork), address `192.168.4.1`, channel 6. One frame per UDP datagram,
-to port **2392**. The drone answers and sends telemetry (50 Hz) to whoever sent the last valid
-frame.
+to port **2392**. The drone answers every valid frame to its sender. Telemetry (50 Hz) goes to
+whoever sent the last valid frame while the drone is disarmed; **while it is armed or in
+failsafe, telemetry stays with the station it was already going to**, so a second ground station
+cannot take the pilot's telemetry away with a ping. Commands are obeyed whoever sends them:
+anybody on the network can stop the drone. A second station should not talk to a flying drone
+except to stop it.
 
 **USB serial.** UART0 through the DevKit's USB bridge, 115200 baud, 8N1. The firmware's text
 log uses the same wire, so a frame is sent as
@@ -167,6 +178,11 @@ These are tests in `firmware/mini-core/tests/` (`safety.rs`, `stop.rs`, `bench.r
   The token is a session marker, not a secret.
 - Calibrate is accepted only while disarmed. Its Ack arrives when the calibration ends: `ok`,
   `moving` (the drone was not still) or `not_level` (the level trim would be over 0.15 g).
+- Armed and tilted more than 65 degrees from level: motors off at once, `reason` tilt. The IMU
+  silent for 5 control ticks (10 ms): motors off, `reason` IMU fault.
+- Battery: under 2.5 V at the pin's scale nothing is connected (`vbat_mv` = 0, flag bit 7
+  clear). Under 3.5 V: flag bit 3, and Arm is refused. Under 3.2 V for 1 s while armed: the
+  failsafe ramp, `reason` battery.
 - ThrottleCap limits the collective throttle the drone will use; the phone app sets 300 permille
   until free flight is turned on.
 
@@ -197,6 +213,9 @@ Change `sim/src/mini_sim/proto.py` and `firmware/mini-proto` together, regenerat
 then make the TypeScript module pass. Bump `proto` in Info when a frame's layout changes.
 
 ## Versions
+
+A client that reads another `proto` in Info than the one it was written for must not arm and
+must not run a motor test; it may show telemetry and it may always send Stop.
 
 **2** (this document). Three changes to the wire; everything else is byte-identical to version 1.
 

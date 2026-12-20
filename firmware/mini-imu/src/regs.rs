@@ -1,5 +1,5 @@
 //! Register map of the MPU-6500 / 9250 / 9255 family (InvenSense register map, the layout is
-//! shared; `docs/reverse-engineering/01-sources.md` says which document was opened).
+//! shared; `docs/sources.md` says which document was opened).
 #![allow(missing_docs)]
 
 pub const SMPLRT_DIV: u8 = 0x19;

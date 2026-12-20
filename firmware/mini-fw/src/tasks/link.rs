@@ -1,12 +1,15 @@
 //! Commands and telemetry over UDP (`docs/protocol.md`). Every datagram is one frame; the core
-//! parses it, and whoever sent the last valid frame receives the telemetry.
+//! parses it and its sender gets the answer. Telemetry goes to whoever sent the last valid frame
+//! while the drone is on the ground; while it is armed or in failsafe it stays with the station
+//! it was going to, so a second ground station cannot take the pilot's telemetry away with a
+//! ping. Every valid frame is still obeyed, whoever sends it: anybody can stop the drone.
 
 use embassy_futures::select::{Either, select};
 use embassy_net::Stack;
 use embassy_net::udp::{PacketMetadata, UdpMetadata, UdpSocket};
 use embassy_time::{Duration, Ticker};
 use esp_radio::wifi::WifiController;
-use mini_proto::{MAX_FRAME, Reply, encode_reply};
+use mini_proto::{MAX_FRAME, Reply, State, encode_reply};
 
 use crate::shared::{SharedCore, now_ms, serial_active, with_core};
 
@@ -32,12 +35,13 @@ pub async fn run(core: &'static SharedCore, stack: Stack<'static>, controller: W
     loop {
         match select(socket.recv_from(&mut frame), telemetry.next()).await {
             Either::First(Ok((n, from))) => {
-                let (len, valid) = with_core(core, |c| {
+                let (len, valid, flying) = with_core(core, |c| {
                     let bad = c.bad_frames();
+                    let flying = matches!(c.state(), State::Armed | State::Failsafe);
                     let len = c.handle_frame(now_ms(), &frame[..n], &mut reply);
-                    (len, c.bad_frames() == bad)
+                    (len, c.bad_frames() == bad, flying)
                 });
-                if valid {
+                if valid && (peer.is_none() || !flying) {
                     peer = Some(from);
                 }
                 if len > 0 {
