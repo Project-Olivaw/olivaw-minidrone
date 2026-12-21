@@ -52,7 +52,7 @@ export default {
   id: "solder",
   fig: "Fig 1",
   title: "A lead-free joint on an 0603 part",
-  hint: "drag to set the tip temperature",
+  hint: "drag the tip temperature",
   caption: "One end of a resistor, the other already tacked. The iron touches pad and part together; the joint " +
     "warms, and only past 227 C, the melting point of the Sn99.3Cu0.7 wire, does the solder flow onto both. " +
     "Lead-free needs the tip near 350 C and wets more slowly than leaded solder: flux the pads first, and give " +
@@ -74,8 +74,8 @@ export default {
       return { tip: u.tip, temp, f: Math.min(1, s.f + flow * dt), iron: u.iron, wire: u.wire };
     },
     readout: (s) => {
-      const phase = s.temp < MELT ? (s.f > 0 ? "set" : "heating") : s.f >= 0.98 ? "wet: wire away, then iron" : "wetting";
-      return `tip ${s.tip.toFixed(0)} C · joint ${s.temp.toFixed(0)} C · melts at ${MELT} C · ${phase}`;
+      const phase = s.temp < MELT ? (s.f > 0 ? "set" : "heating") : s.f >= 0.98 ? "wet" : "wetting";
+      return `tip ${s.tip.toFixed(0)} C · joint ${s.temp.toFixed(0)} C · melts ${MELT} C · ${phase}`;
     },
   },
   control: { key: "tip", min: 260, max: 400, step: 10, label: "tip", initial: 350, describe: (v) => `tip ${v} degrees C` },
