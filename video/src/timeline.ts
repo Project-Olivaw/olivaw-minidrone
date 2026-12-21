@@ -88,6 +88,7 @@ const builds = stepSegments(steps, {
           note: "A corners turn clockwise, B corners counter-clockwise (vendor's sheet and the Flix project). Checked with a tape flag before a propeller goes on.",
         },
       }),
+      card("fig-spin", "Motors", "figure", "Which way each propeller turns", "", 0, "Two turn each way, so they cancel. To turn, the drone speeds up one pair and slows the other.", { figure: "spin" }),
     ],
     F3: [
       slot({ id: "stock-flight", chapter: "First flight", secs: 16, title: "Stock firmware first",
@@ -103,8 +104,10 @@ export const TIMELINE: Seg[] = [
   card("title", "Intro", "title", "Olivaw Minidrone", "Solder it, check it, fly it", 5),
   slot({ id: "box", chapter: "In the box", secs: 12, title: "What is in the box", film: "Top view: the board, the DevKit, the sensor module, four motors, propellers, the tapes of small parts, connectors and headers, laid out and pointed at one by one", say: "One board that is also the frame, forty small parts, four motors. The battery is not in the box." }),
   card("parts", "In the box", "parts", "What you need", "", 9, "The kit, and one small battery with the right plug."),
-  slot({ id: "tools", chapter: "Tools", secs: 11, title: "Tools", film: "Top view: iron with a fine tip, thin solder, flux, tweezers, solder wick, a magnifier, a multimeter. A hand touches each", say: "A fine tip, thin solder, flux, tweezers, and a multimeter. The meter matters most." }),
+  slot({ id: "tools", chapter: "Tools", secs: 11, title: "Tools", film: "Top view: the cordless iron with a fine tip, the lead-free 0.8 mm solder, flux, tweezers, solder wick, a magnifier, the multimeter. A hand touches each", say: "A fine tip, lead-free solder, flux, tweezers, and a multimeter. The meter matters most." }),
+  card("fig-solder", "Tools", "figure", "A lead-free joint", "", 0, "Lead-free melts at 227 degrees. The tip goes to about 350, and the joint gets flux and a second or two before the solder flows.", { figure: "solder" }),
   card("how", "How a motor is driven", "how", "One pin, one transistor, one motor", "", 21, "Each motor hangs on one transistor, switched by one pin. Three small parts next to it decide whether it survives."),
+  card("fig-power", "How a motor is driven", "figure", "From the cell to a motor", "", 0, "The cell feeds the motor directly; the transistor switches its other lead twenty thousand times a second, and the regulator keeps the DevKit at 3.3 volts.", { figure: "power-path" }),
   ...builds,
   slot({ id: "props-off", chapter: "Our firmware", secs: 8, title: "Propellers off", film: "Close-up: four propellers pulled off and put in a cup, away from the drone", say: "For everything that follows, the propellers are in this cup." }),
   card("pin-map", "Our firmware", "pairs", "Which pin drives which motor", "", 13, "Our own firmware, written in Rust. Before anything else it has to drive the motor I think it drives.", {

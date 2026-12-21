@@ -139,7 +139,7 @@
   {
    "id": "F2",
    "title": "Bumper",
-   "tag": "`guard`, optional, PETG",
+   "tag": "`guard`, optional, red PETG",
    "need": [
     "1 x bumper"
    ],
@@ -220,6 +220,9 @@
   "f1",
   "f2",
   "f3",
+  "fig-power-path",
+  "fig-solder",
+  "fig-spin",
   "g1",
   "g2",
   "g3",

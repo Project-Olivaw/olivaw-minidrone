@@ -17,21 +17,21 @@ Manual, firmware, apps, and every source (docs/sources.md): https://github.com/P
 The board's design: Cherglow E1 Mini: https://oshwhub.com/songge8/project_qqqyfdkm
 Flix, the root of the stock firmware: https://github.com/okalachev/flix
 
-Parts: XW_Z1 V2.0 kit (board, 30-pin ESP32 DevKit, MPU-6500 module, four AO3416, four 8520 brushed motors, propellers), a 1S LiPo with a PH 2.0 plug (not in the kit), soldering iron with a fine tip, thin solder, flux, tweezers, multimeter.
+Parts: XW_Z1 V2.0 kit (board, 30-pin ESP32 DevKit, MPU-6500 module, four AO3416, four 8520 brushed motors, propellers), a 1S LiPo with a PH 2.0 plug (not in the kit), soldering iron with a fine tip, lead-free solder (Sn99.3Cu0.7, tip about 350 C), flux, tweezers, multimeter.
 
 Chapters
 0:00 Intro
 0:17 In the box
 0:38 Tools
-0:49 How a motor is driven
-1:10 Before the iron
-1:24 Soldering
-2:48 Checks before power
-3:16 First power
-4:04 Motors
-4:41 Ready to fly
-5:15 First flight
-5:43 Our firmware
+0:58 How a motor is driven
+1:31 Before the iron
+1:45 Soldering
+3:09 Checks before power
+3:37 First power
+4:25 Motors
+5:14 Ready to fly
+5:48 First flight
+6:16 Our firmware
 
 Juan Manuel Young Hoyos · Project Olivaw
 ```

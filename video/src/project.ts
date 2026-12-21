@@ -46,7 +46,7 @@ export const PROJECT: Project = {
       "Then the same drone on the bench with our own Rust firmware, propellers off.",
     partsLine:
       "Parts: XW_Z1 V2.0 kit (board, 30-pin ESP32 DevKit, MPU-6500 module, four AO3416, four 8520 brushed motors, propellers), a 1S LiPo with a PH 2.0 plug (not in the kit), " +
-      "soldering iron with a fine tip, thin solder, flux, tweezers, multimeter.",
+      "soldering iron with a fine tip, lead-free solder (Sn99.3Cu0.7, tip about 350 C), flux, tweezers, multimeter.",
     tags: "drone, quadcopter, ESP32, drone kit, soldering, SMD soldering, 0603, MPU-6500, AO3416, 8520 motor, Flix, flight controller, Rust, embedded Rust, DIY drone",
   },
 };
