@@ -1,14 +1,16 @@
 # 2. Tools
 
 What the build needs, why, and what can be improvised. The buying list is in
-[`hardware/bom.md`](../hardware/bom.md), sections 2 and 3.
+[`hardware/bom.md`](../hardware/bom.md), sections 2 and 3, which also says what is already on our
+bench (the iron, the wire, the multimeter, the logic analyser, the stripper) and what still has to be
+bought (flux, tweezers, braid, a magnifier, a 1S battery and its charger).
 
 ## For the soldering
 
 | Tool | Why | Without it |
 | --- | --- | --- |
 | Iron with temperature control, fine tip (1 to 2 mm chisel or cone) | 0603 parts sit on pads under a millimetre wide; an unregulated iron overheats and lifts them | not really possible |
-| Solder wire 0.5 mm or thinner, flux core | thicker wire feeds too much at once and bridges | 0.8 mm works for the headers only |
+| Solder wire with flux core, 0.5 mm or thinner if you buy it | thicker wire feeds too much at once and bridges | our 0.8 mm lead-free wire works with the one-pad-first method: tin one pad, then feed very little |
 | **Flux** (pen or paste, no-clean) | makes solder flow onto the pad instead of balling on the tip. The single biggest difference for a first-timer | joints that look dull and do not hold |
 | Fine pointed tweezers | to hold a part 1.6 mm long | not possible |
 | Desoldering braid | removes a bridge or too much solder in two seconds | a bridge stays a bridge |
@@ -23,8 +25,18 @@ Optional and useful: the printed soldering jig (`hardware/cad/`, print it only a
 the real board; a piece of cardboard with the outline cut out does the same), a silicone mat,
 a fan pulling fumes away from your face.
 
-Lead-free solder needs about 350 degrees C at the tip, leaded about 320. Stay as low as gives a
-joint in two to three seconds.
+Our wire is lead-free Sn99.3Cu0.7. It melts at 227 degrees C; the seller's listing says 217, which
+is where tin-silver-copper alloys such as SAC305 start to melt, not this one. Set the tip to about
+350 degrees C (leaded solder would want about 320). Lead-free wets more slowly: flux each pair of
+pads before the part goes on, because the wire's own flux burns off before a part this small is
+done, and give the joint its two to three seconds. A finished lead-free joint is a little less
+shiny than a leaded one; judge it by its shape, a concave ramp from pad to part. Stay as low as
+gives a joint in two to three seconds.
+
+<p align="center"><img src="manual/img/fig-solder.png" width="80%"></p>
+
+*Fig 1. A lead-free joint on an 0603 part: the solder only flows once the joint passes 227 C.
+The figure and its live version are built from `docs/figures/figs/solder.mjs`.*
 
 ## For the checks
 

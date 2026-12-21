@@ -61,8 +61,10 @@ lithium fire is hard to put out.
 - Glasses. Flux spits, and cut pins fly.
 - Ventilation: the smoke is flux, and it irritates. A fan pulling it away from the face is
   enough.
-- The iron goes back in its stand every time, and is unplugged when you leave the table.
-- Wash hands afterwards, particularly with leaded solder. No food at the bench.
+- The iron goes back in its stand every time, and is switched off when you leave the table. Our
+  iron is cordless: a cordless iron left on its stand is still at 350 degrees C.
+- Our wire is lead-free, so the tip runs hotter (about 350 degrees C) and the flux smokes faster
+  at that heat: keep the fan on. Wash hands afterwards all the same. No food at the bench.
 - Isopropyl alcohol burns: cap on, away from the iron.
 
 ## Electricity on this board

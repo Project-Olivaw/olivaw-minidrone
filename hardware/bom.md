@@ -54,53 +54,70 @@ The battery is not shipped.
 
 ## 2. To buy: battery
 
+**No 1S pack is in any of our orders yet.** The packs on the bench or on their way are 2S 7.4 V
+(1200 mAh, SM3P plug) and 3S 11.1 V: both are for other robots, and either one destroys this board.
+
 | Item | Qty | Notes |
 |---|---|---|
-| LiPo 1S 3.7 V, PH 2.0 plug | 2 or more | the seller names 900 mAh; **25C or more** (what the designer and Flix both ask for): four 8520 motors can ask for about 10 A |
+| LiPo 1S 3.7 V, PH 2.0 plug | 2 or more | the seller names 900 mAh; anything from about 500 to 900 mAh flies. **25C or more** (what the designer and Flix both ask for): four 8520 motors can ask for about 10 A. It has to fit the bay under the board: about 40 x 25 x 9 mm `[measure]` |
 | 1S LiPo charger with a PH 2.0 lead | 1 | charge at 1C or less, never unattended |
 | LiPo bag or a metal box | 1 | for charging and storage |
 
+Why these numbers: one cell is what the regulator and the motors are made for (4.2 V full, 3.5 V
+the firmware's floor); the C rating times the capacity is the current the pack can give without
+sagging, and a sag under 3.3 V resets the ESP32 in the air; the bay and the 20 g budget in
+`hardware/params.toml` set the size.
+
 **Check the polarity of every battery before plugging it in.** PH 2.0 leads are not standard: two
 batteries with the same plug can have red and black swapped. On this board pin 1 of U2 is plus.
-The manual shows how to check with a multimeter. The owner's "3.7 V" cells may be low discharge
-cells from toys: they may power the board but sag under four motors. The PH 2.0 plug itself is rated
-2 A and runs above that here, as on most toy drones, so some sag is normal: see
-[troubleshooting](../docs/12-troubleshooting.md).
+The manual shows how to check with a multimeter. A pack with another plug can take one of our
+PH 2.0 pigtails (we have 20): change one wire at a time, heat-shrink each joint, and check the
+polarity before it meets the board. Cells sold for toys may power the board but sag under four
+motors. The PH 2.0 plug itself is rated 2 A and runs above that here, as on most toy drones, so
+some sag is normal: see [troubleshooting](../docs/12-troubleshooting.md).
 
-## 3. To buy or to have: tools for the soldering
+## 3. Tools for the soldering: what we have, what to buy
 
-| Tool | Notes |
-|---|---|
-| Soldering iron with temperature control | a fine conical or small chisel tip, 1 to 2 mm |
-| Solder wire, 0.5 mm or thinner, with flux core | 0.8 mm is too thick for 0603 |
-| Flux pen or flux paste (no-clean) | the single thing that makes SMD soldering easy |
-| Fine tweezers, pointed (ESD if possible) | one straight, one angled if you can |
-| Desoldering braid, 1.5 to 2 mm | to remove bridges and excess |
-| Multimeter with continuity beep and diode mode | every check in the manual uses it |
-| Magnifier: loupe 10x, head magnifier or phone macro | to inspect joints |
-| Side cutters, small | to cut the board panel and header pins |
-| Small file or sanding stick | to smooth the panel tabs |
-| Isopropyl alcohol and a brush or cotton swabs | to clean the flux |
-| Brass wool or a damp sponge | to keep the tip clean |
-| Safety glasses | for soldering, cutting, and every test with motors |
-| Kapton or masking tape, a sticky putty | to hold the board and the headers |
-| USB cable that carries data | many charge-only cables look the same |
+Ours are on the bench (`roadmap/hardware-pool.md` in the Project Olivaw roadmap).
 
-Good to have: a fume extractor or an open window and a fan, a silicone mat, a helping hand, a
-solder sucker, a bench supply with a current limit (set 4.0 V, 0.3 A for the first power-up).
+| Tool | Status | Notes |
+|---|---|---|
+| Soldering iron with temperature control | **have**: Fanttik T1 Max, cordless | set about 350 C for our lead-free wire. A fine conical or small chisel tip, 1 to 2 mm: check which tips came with it |
+| Solder wire with flux core | **have**: lead-free Sn99.3Cu0.7, 0.8 mm, 2 x 50 g | it melts at 227 C (the listing's 217 C is the figure for other lead-free alloys such as SAC305). 0.8 mm is thick for 0603: tin one pad, then feed very little. A 0.5 mm reel is easier, optional |
+| Silicone work mat | **have** | heat-proof; small parts show up on it |
+| Heat-shrink tube, 5:1 | **have** | over each joint if the motors or the battery need new plugs |
+| Multimeter with continuity beep and diode mode | **have**: AstroAI, 2000 counts | every check in the manual uses it; check it has the diode mode |
+| Wire stripper | **have**: VCELINK, 14 to 24 AWG | for battery leads; the motor leads may be thinner than 24 AWG `[measure]` |
+| Logic analyser | **have**: HiLetgo, USB | optional: shows the motor PWM and the sensor's SPI if something does not answer |
+| JST PH 2.0 2-pin pigtails, 100 mm | **have**: 20 | to give a battery the right plug |
+| Flux pen or flux paste (no-clean) | to buy | the single thing that makes SMD soldering easy, and lead-free needs more of it: the wire's core flux burns off before an 0603 is done |
+| Fine tweezers, pointed (ESD if possible) | to buy | one straight, one angled if you can |
+| Desoldering braid, 1.5 to 2 mm | to buy | to remove bridges and excess |
+| Magnifier: loupe 10x, head magnifier or phone macro | to buy, or use the phone | to inspect joints |
+| Side cutters, small | to buy | to cut the board panel and header pins |
+| Small file or sanding stick | to buy | to smooth the panel tabs |
+| Isopropyl alcohol and a brush or cotton swabs | to buy | to clean the flux |
+| Brass wool or a damp sponge | to buy | to keep the tip clean; lead-free wears tips faster |
+| Safety glasses | to buy | for soldering, cutting, and every test with motors |
+| Kapton or masking tape, a sticky putty | to buy | to hold the board and the headers |
+| USB cable that carries data | check | one that fits the DevKit's connector; many charge-only cables look the same |
+
+Good to have: a fume extractor or an open window and a fan, a helping hand, a solder sucker, a
+bench supply with a current limit (set 4.0 V, 0.3 A for the first power-up).
 
 ## 4. Printed parts (ours, optional)
 
 Generated by `hardware/cad/cad.sh`; masses and sizes in
-[the CAD report](cad/CAD_REPORT.md).
+[the CAD report](cad/CAD_REPORT.md). Colours follow the Olivaw brand: white body, red accent,
+black TPU.
 
-| Part | Material | Purpose |
+| Part | Spool | Purpose |
 |---|---|---|
-| `solder_jig` | PETG or PLA | holds the board flat while soldering |
-| `fit_test` | PETG | one clip and one ring to test the fit on a motor before printing the bumper |
-| `guard` | PETG | bumper ring around the four propellers |
-| `rig_base`, `rig_upright` x2, `rig_cradle` | PETG | the tether rig: the drone can only roll |
-| `rig_pad` | TPU | soft seat between the cradle and the board |
+| `solder_jig` | white ELEGOO Rapid PETG | holds the board flat while soldering |
+| `fit_test` | red ELEGOO PETG, the bumper's filament | one clip and one ring to test the fit on a motor before printing the bumper |
+| `guard` | red ELEGOO PETG | bumper ring around the four propellers |
+| `rig_base`, `rig_upright` x2, `rig_cradle` | white ELEGOO Rapid PETG | the tether rig: the drone can only roll |
+| `rig_pad` | black TPU 95A | soft seat between the cradle and the board |
 
 ## 5. Hardware for the tether rig
 
