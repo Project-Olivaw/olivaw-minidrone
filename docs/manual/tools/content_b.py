@@ -40,6 +40,11 @@ BLOCKS = [
         ["47 ohm", "R1, R3, R5, R7", ""], ["10 k", "R2, R4, R6, R8, R11", ""],
         ["1 k", "R9, R12, R13, R14, R15", ""], ["33 k", "R10", ""]]),
     ("img", "01-power", 1.0),
+    ("img", "fig-power-path", 0.86),
+    ("p", "**Fig 2.** The same path drawn as parts, one motor channel on the bench: the cell into the battery socket "
+          "U2, C10 across it, U1 making the 3.3 V the DevKit runs on, and the cell straight to the motor socket, with the "
+          "MOSFET switching the motor's other lead at the duty the DevKit sets. The positions on this piece of board are "
+          "a drawing; the silkscreen is the authority."),
     ("step", "B2", "Small capacitors", "9 parts, either way round", [], "t-b2-capacitor",
      "**C1, C2, C3, C4, C6, C8, C9** are 100 nF (0603). **C5** and **C7** are 22 uF (0805, visibly bigger). Ceramic "
      "capacitors have no polarity and no marking at all: never let two tapes be open at once. Do not solder C10 and C11 "

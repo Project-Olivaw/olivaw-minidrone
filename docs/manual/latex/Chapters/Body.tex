@@ -62,31 +62,36 @@ MPU1 & MPU-6500 sensor module & 10 pads & 1 \\
 
 Also in the box: four rubber rings (one per motor), motor plugs with leads, a storage box. 0603 means 1.6\,×\,0.8 mm; 0805 means 2.0\,×\,1.25 mm. The full list with notes: \href{https://github.com/Project-Olivaw/olivaw-minidrone/blob/master/hardware/bom.md}{\code{hardware/bom.md}}.
 
-\begin{nota}\textbf{The battery is not in the box.} You need a 1S (3.7 V) LiPo with a PH 2.0 plug; the seller names 900 mAh. Buy one rated \textbf{25C or more}: a cell from a toy may power the board and still sag when four motors pull about 10 A, and a sagging battery resets the ESP32 in the air. \textbf{Never a 2S pack.}\end{nota}
+\begin{nota}\textbf{The battery is not in the box, and none of our orders has one yet.} Buy a \textbf{1S (3.7 V) LiPo} with a \textbf{PH 2.0 plug}, about 500 to 900 mAh (the seller names 900), rated \textbf{25C or more}, small enough for the bay under the board (about 40\,×\,25\,×\,9 mm \code{[measure]}), and a 1S charger. One cell is what the regulator and the motors are made for; a toy cell may power the board and still sag when four motors pull about 10 A, and a sagging battery resets the ESP32 in the air. \textbf{Never a 2S pack}: the 2S 1200 mAh packs on order are for other robots. A pack with another plug can take one of our PH 2.0 pigtails; check its polarity first.\end{nota}
 
 \begin{nota}If your kit differs from this list (other values, an ESP32-S3 board as the listing says, 716 motors), stop and compare with \href{https://github.com/Project-Olivaw/olivaw-minidrone/blob/master/docs/reverse-engineering/04-open-points.md}{\code{docs/reverse-engineering/04-open-points.md}}: the board described here is \code{XW\_\allowbreak Z1 V2.0} with a 30 pin ESP32 DevKit.\end{nota}
 
 \section{Tools}
 
-{\small\zebra\begin{tabularx}{\linewidth}{@{}YY@{}}
+Most of the bench is already here; the right-hand column says what still has to be bought.
+
+{\small\zebra\begin{tabularx}{\linewidth}{@{}YYY@{}}
 \toprule
-\thd{Tool} & \thd{Why} \\ \midrule
-Soldering iron with temperature control, fine tip (1 to 2 mm) & a big tip covers both pads of a 0603 at once \\
-Solder wire 0.5 mm or thinner, flux core & thicker wire floods the pads \\
-Flux pen or paste, no-clean & the one thing that makes small parts easy \\
-Pointed tweezers & to place and hold every part \\
-Desoldering braid, about 2 mm & to take solder away: bridges, too much \\
-Multimeter with beep and diode mode & every check in builds C and D \\
-Loupe, head magnifier or a phone in macro & to look at each joint \\
-Small side cutters, a small file & the board panel, the tabs \\
-Isopropyl alcohol, a brush & to wash the flux off before the checks \\
-Safety glasses & solder spits, cut tabs fly, motors spin \\
-Tape or sticky putty & to hold the board and the headers \\
-A USB cable that carries data & charge-only cables look the same and do not work \\
+\thd{Tool} & \thd{Why} & \thd{Ours} \\ \midrule
+Soldering iron with temperature control, fine tip (1 to 2 mm) & a big tip covers both pads of a 0603 at once & Fanttik T1 Max \\
+Solder wire with flux core & 0.8 mm is thick for 0603: tin one pad, feed very little & lead-free Sn99.3Cu0.7, 0.8 mm \\
+Flux pen or paste, no-clean & the one thing that makes small parts easy & \textbf{buy} \\
+Pointed tweezers & to place and hold every part & \textbf{buy} \\
+Desoldering braid, about 2 mm & to take solder away: bridges, too much & \textbf{buy} \\
+Multimeter with beep and diode mode & every check in builds C and D & AstroAI, 2000 counts \\
+Loupe, head magnifier or a phone in macro & to look at each joint & phone, or \textbf{buy} \\
+Small side cutters, a small file & the board panel, the tabs & \textbf{buy} \\
+Isopropyl alcohol, a brush & to wash the flux off before the checks & \textbf{buy} \\
+Safety glasses & solder spits, cut tabs fly, motors spin & \textbf{buy} \\
+Silicone mat, heat-shrink tube & a heat-proof bench; covering new plug joints & have both \\
+Wire stripper & battery leads & VCELINK, 14 to 24 AWG \\
+Logic analyser (optional) & to see the motor PWM or the sensor's bus & HiLetgo \\
+Tape or sticky putty & to hold the board and the headers & \textbf{buy} \\
+A USB cable that carries data & charge-only cables look the same and do not work & check \\
 \bottomrule
 \end{tabularx}}
 
-Iron temperature: about 320 degrees C for leaded solder, about 350 for lead-free. If a joint takes more than three seconds, the tip is dirty or too small: clean it, add flux, do not press harder. Work with fresh air, wash your hands afterwards, keep food away from the bench.
+\textbf{Our wire is lead-free (Sn99.3Cu0.7).} It melts at \textbf{227 degrees C}; the listing's 217 is the figure for other lead-free alloys. Set the iron to \textbf{about 350}. Lead-free wets more slowly than leaded solder: put flux on every pair of 0603 pads before the part goes on, because the flux inside the wire burns off before a part this small is done, and give each joint its two or three seconds. A good lead-free joint is a little duller than a leaded one; judge it by its shape. If a joint takes more than three seconds, the tip is dirty or too small: clean it, add flux, do not press harder. Work with fresh air, wash your hands afterwards, keep food away from the bench.
 
 \section{How to solder parts this small}
 
@@ -97,6 +102,10 @@ Practise on the spare resistors first if the seller sent any. Every two-pad part
 A dab of flux on the pads before each part is never wrong. Hold the part down with the tweezers while the first joint cools, or it lifts on one side. Then look at it.
 
 \begin{center}\includegraphics[width=1.00\linewidth]{07-joints}\end{center}
+
+\begin{center}\includegraphics[width=0.72\linewidth]{fig-solder}\end{center}
+
+\textbf{Fig 1.} The iron touches pad and end cap together; the solder only flows once the joint passes 227 C, and then it climbs the end cap in a concave ramp. Take the wire away first, then the iron, and keep still.
 
 \begin{nota}\textbf{To take a part off again:} flux, then heat both ends in turn, quickly, until the part slides; or add solder so one blob covers both ends, and lift the part with the tweezers. Clean the pads with braid before the new part goes on. Pads this small come off the board if you pull on a part that is still soldered.\end{nota}
 
@@ -134,6 +143,10 @@ Fifteen of the forty parts are resistors, and twelve of them sit in the four mot
 \end{tabularx}}
 
 \begin{center}\includegraphics[width=1.00\linewidth]{01-power}\end{center}
+
+\begin{center}\includegraphics[width=0.86\linewidth]{fig-power-path}\end{center}
+
+\textbf{Fig 2.} The same path drawn as parts, one motor channel on the bench: the cell into the battery socket U2, C10 across it, U1 making the 3.3 V the DevKit runs on, and the cell straight to the motor socket, with the MOSFET switching the motor's other lead at the duty the DevKit sets. The positions on this piece of board are a drawing; the silkscreen is the authority.
 
 \buildstep{B2}{Small capacitors}{9 parts, either way round}{}{t-b2-capacitor}{\textbf{C1, C2, C3, C4, C6, C8, C9} are 100 nF (0603). \textbf{C5} and \textbf{C7} are 22 uF (0805, visibly bigger). Ceramic capacitors have no polarity and no marking at all: never let two tapes be open at once. Do not solder C10 and C11 yet: they are tall.}{6.4cm}
 
@@ -219,6 +232,10 @@ C10 sensor & beep & VCC pad of the module and 3V3; GND pad of the module and GND
 
 \begin{center}\includegraphics[width=0.62\linewidth]{04-motor-layout}\end{center}
 
+\begin{center}\includegraphics[width=0.62\linewidth]{fig-spin}\end{center}
+
+\textbf{Fig 3.} Seen from above, front right and rear left turn counter-clockwise and take the B propellers; front left and rear right turn clockwise and take the A propellers. Each pair pushes the body the other way round, so they cancel; to turn the nose left the firmware speeds up the clockwise pair and slows the other. The propeller colours here are a drawing: read the letter moulded on each real propeller.
+
 \buildstep{E2}{Prove each motor}{NO propellers, drone held down}{}{t-e2-flag}{Stick a small flag of tape on each shaft so you can see it turn, and hold the drone down or tape it to the bench. Run one motor at a time \textbf{at low power from our desktop bench app}: it spins nothing until you confirm the propellers are off (\href{https://github.com/Project-Olivaw/olivaw-minidrone/blob/master/docs/07-bench-bring-up.md}{\code{docs/07-bench-bring-up.md}}). For each motor check three things: the \textbf{right} motor turns, its LED lights with it, and it turns the way the layout picture says, seen from above. The spin directions and wire colours of the picture come from the vendor's sheet; one independent firmware for this board states the opposite \code{[measure]}. This test is what decides.}{7.6cm}
 
 \begin{aviso}\textbf{The vendor firmware's console also has motor tests (\code{mfr}, \code{mfl}, \code{mrr}, \code{mrl}), and they are not gentle:} each one runs its motor at \textbf{full power for three seconds}, with nothing to stop you if a propeller is on. If you use them: propellers off, drone held down, glasses on, hands away.\end{aviso}
@@ -242,7 +259,7 @@ a transistor gets hot & stop. A shorted motor lead, a stalled motor or a reverse
 
 \buildstep{F1}{Battery}{under the board}{\need{1}{\thumb{part-battery}}{1S battery}}{f2}{The battery sits under the centre of the board, in the bracket, its lead towards the tail where the connector is. Fix it so it cannot slide: a rubber band or a strip of hook-and-loop. The drone must balance level when you hold it between two fingers at the middle of the left and right sides.}{6.4cm}
 
-\buildstep{F2}{Bumper}{\code{guard}, optional, PETG}{\need{1}{\thumb{part-guard}}{bumper}}{f3}{The printed bumper clips onto the four motor cans from above and stops a propeller tip from touching a wall or a finger from the side. It is not a cage: fingers still reach the blades from above and below. Print the fit test first and try its clip on one motor.}{7.0cm}
+\buildstep{F2}{Bumper}{\code{guard}, optional, red PETG}{\need{1}{\thumb{part-guard}}{bumper}}{f3}{The printed bumper clips onto the four motor cans from above and stops a propeller tip from touching a wall or a finger from the side. It is not a cage: fingers still reach the blades from above and below. Print the fit test first and try its clip on one motor.}{7.0cm}
 
 \buildstep{F3}{Propellers}{only when the guide says so}{\need{4}{\thumb{part-prop}}{propeller}}{f1}{Propellers marked \textbf{A} go on \textbf{front left and rear right}; \textbf{B} on \textbf{front right and rear left}. Push each one straight onto its shaft. Look from the side: the higher edge of each blade must be the one that leads when the motor turns its way, so that the air goes \textbf{down}. Turn every propeller one full turn by hand: it must clear the DevKit, the wires and the bumper. The first time they spin, the drone is held down: all four must blow downwards.}{7.6cm}
 

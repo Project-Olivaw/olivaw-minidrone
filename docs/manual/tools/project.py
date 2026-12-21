@@ -26,15 +26,18 @@ FACTS = [("Kit", "1 board, 40 small parts, 5 connectors, 2 headers, 1 sensor mod
 CONTENT_MODULES = ["content_a", "content_b", "content_c"]
 SHOT_MODULES = ["shots_a", "shots_b"]
 
-# part-name prefix -> colour, first match wins. Screws, inserts and bearings are coloured by the kit.
+# part-name prefix -> colour, first match wins. Screws, inserts and bearings are coloured by the kit, and the
+# bought parts from the CAD parts library (motors, propellers, DevKit, IMU, battery) by their own finishes.
+# Printed parts in the brand's colours (olivaw-makerkit docs/brand.md): white body, red bumper as the one
+# accent, black TPU pad. The board's real solder-mask colour is [measure]: drawn blue so it reads apart
+# from the black DevKit.
 COLORS = [
-    ("guard", "#f28c28"), ("solder_jig", "#8d99a6"), ("rig_base", "#6f7c89"), ("rig_upright", "#8d99a6"),
-    ("rig_cradle", "#3b4652"), ("rig_pad", "#22272c"),
-    ("pcb_frame", "#1d3557"), ("pcb_bare", "#1d3557"), ("pcb_foot", "#1d3557"), ("pcb_devkit", "#22272c"),
-    ("pcb_imu", "#5a3e8c"), ("blk_radio", "#c9ced3"), ("blk_usb", "#c9ced3"), ("blk_cap", "#b9c0c7"),
-    ("blk_header", "#22272c"), ("blk_pins", "#d4af37"), ("blk_", "#f4f1e8"),
-    ("bat_", "#3a66c4"), ("ref_motor", "#b9c0c7"), ("ref_ring", "#22272c"), ("ref_shaft", "#fbfbfb"),
-    ("ref_prop_1", "#e8622a"), ("ref_prop_3", "#e8622a"), ("ref_prop", "#1b7f6b"), ("stp_", "#35b6c9"),
+    ("guard", "print_red"), ("fit_test", "print_red"), ("solder_jig", "print_white"), ("rig_base", "print_white"),
+    ("rig_upright", "print_white"), ("rig_cradle", "print_white"), ("rig_pad", "tpu_black"),
+    ("pcb_frame", "mask_blue"), ("pcb_bare", "mask_blue"), ("pcb_foot", "mask_blue"),
+    ("blk_cap", "alu"), ("blk_header", "plastic_black"), ("blk_", "plastic_ivory"),
+    ("ref_ring", "rubber"), ("stp_", "print_iceblue"),
+    ("ref_motor_2/wire_white", "plastic_blue"), ("ref_motor_4/wire_white", "plastic_blue"),   # red and blue leads
 ]
 
 

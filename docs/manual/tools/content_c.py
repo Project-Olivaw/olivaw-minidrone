@@ -65,6 +65,11 @@ BLOCKS = [
     ("warn", "**From now on a motor can turn whenever the board has power.** Propellers off, wires and fingers clear of "
              "the shafts, and expect the two front motors to twitch when the battery goes in or the DevKit resets."),
     ("img", "04-motor-layout", 0.62),
+    ("img", "fig-spin", 0.62),
+    ("p", "**Fig 3.** Seen from above, front right and rear left turn counter-clockwise and take the B propellers; front "
+          "left and rear right turn clockwise and take the A propellers. Each pair pushes the body the other way round, "
+          "so they cancel; to turn the nose left the firmware speeds up the clockwise pair and slows the other. The "
+          "propeller colours here are a drawing: read the letter moulded on each real propeller."),
     ("step", "E2", "Prove each motor", "NO propellers, drone held down", [], "t-e2-flag",
      "Stick a small flag of tape on each shaft so you can see it turn, and hold the drone down or tape it to the bench. "
      "Run one motor at a time **at low power from our desktop bench app**: it spins nothing until you confirm the "
@@ -93,7 +98,7 @@ BLOCKS = [
      "The battery sits under the centre of the board, in the bracket, its lead towards the tail where the connector is. "
      "Fix it so it cannot slide: a rubber band or a strip of hook-and-loop. The drone must balance level when you hold "
      "it between two fingers at the middle of the left and right sides.", 6.4),
-    ("step", "F2", "Bumper", "`guard`, optional, PETG", [(1, "guard")], "f3",
+    ("step", "F2", "Bumper", "`guard`, optional, red PETG", [(1, "guard")], "f3",
      "The printed bumper clips onto the four motor cans from above and stops a propeller tip from touching a wall or a "
      "finger from the side. It is not a cage: fingers still reach the blades from above and below. Print the fit test "
      "first and try its clip on one motor.", 7.0),

@@ -71,28 +71,33 @@ Count your kit against this list before you start, and keep every part in its la
 
 Also in the box: four rubber rings (one per motor), motor plugs with leads, a storage box. 0603 means 1.6 x 0.8 mm; 0805 means 2.0 x 1.25 mm. The full list with notes: [`hardware/bom.md`](../../hardware/bom.md).
 
-> **The battery is not in the box.** You need a 1S (3.7 V) LiPo with a PH 2.0 plug; the seller names 900 mAh. Buy one rated **25C or more**: a cell from a toy may power the board and still sag when four motors pull about 10 A, and a sagging battery resets the ESP32 in the air. **Never a 2S pack.**
+> **The battery is not in the box, and none of our orders has one yet.** Buy a **1S (3.7 V) LiPo** with a **PH 2.0 plug**, about 500 to 900 mAh (the seller names 900), rated **25C or more**, small enough for the bay under the board (about 40 x 25 x 9 mm `[measure]`), and a 1S charger. One cell is what the regulator and the motors are made for; a toy cell may power the board and still sag when four motors pull about 10 A, and a sagging battery resets the ESP32 in the air. **Never a 2S pack**: the 2S 1200 mAh packs on order are for other robots. A pack with another plug can take one of our PH 2.0 pigtails; check its polarity first.
 
 > If your kit differs from this list (other values, an ESP32-S3 board as the listing says, 716 motors), stop and compare with [`docs/reverse-engineering/04-open-points.md`](../../docs/reverse-engineering/04-open-points.md): the board described here is `XW_Z1 V2.0` with a 30 pin ESP32 DevKit.
 
 ## Tools
 
-| Tool | Why |
-| --- | --- |
-| Soldering iron with temperature control, fine tip (1 to 2 mm) | a big tip covers both pads of a 0603 at once |
-| Solder wire 0.5 mm or thinner, flux core | thicker wire floods the pads |
-| Flux pen or paste, no-clean | the one thing that makes small parts easy |
-| Pointed tweezers | to place and hold every part |
-| Desoldering braid, about 2 mm | to take solder away: bridges, too much |
-| Multimeter with beep and diode mode | every check in builds C and D |
-| Loupe, head magnifier or a phone in macro | to look at each joint |
-| Small side cutters, a small file | the board panel, the tabs |
-| Isopropyl alcohol, a brush | to wash the flux off before the checks |
-| Safety glasses | solder spits, cut tabs fly, motors spin |
-| Tape or sticky putty | to hold the board and the headers |
-| A USB cable that carries data | charge-only cables look the same and do not work |
+Most of the bench is already here; the right-hand column says what still has to be bought.
 
-Iron temperature: about 320 degrees C for leaded solder, about 350 for lead-free. If a joint takes more than three seconds, the tip is dirty or too small: clean it, add flux, do not press harder. Work with fresh air, wash your hands afterwards, keep food away from the bench.
+| Tool | Why | Ours |
+| --- | --- | --- |
+| Soldering iron with temperature control, fine tip (1 to 2 mm) | a big tip covers both pads of a 0603 at once | Fanttik T1 Max |
+| Solder wire with flux core | 0.8 mm is thick for 0603: tin one pad, feed very little | lead-free Sn99.3Cu0.7, 0.8 mm |
+| Flux pen or paste, no-clean | the one thing that makes small parts easy | **buy** |
+| Pointed tweezers | to place and hold every part | **buy** |
+| Desoldering braid, about 2 mm | to take solder away: bridges, too much | **buy** |
+| Multimeter with beep and diode mode | every check in builds C and D | AstroAI, 2000 counts |
+| Loupe, head magnifier or a phone in macro | to look at each joint | phone, or **buy** |
+| Small side cutters, a small file | the board panel, the tabs | **buy** |
+| Isopropyl alcohol, a brush | to wash the flux off before the checks | **buy** |
+| Safety glasses | solder spits, cut tabs fly, motors spin | **buy** |
+| Silicone mat, heat-shrink tube | a heat-proof bench; covering new plug joints | have both |
+| Wire stripper | battery leads | VCELINK, 14 to 24 AWG |
+| Logic analyser (optional) | to see the motor PWM or the sensor's bus | HiLetgo |
+| Tape or sticky putty | to hold the board and the headers | **buy** |
+| A USB cable that carries data | charge-only cables look the same and do not work | check |
+
+**Our wire is lead-free (Sn99.3Cu0.7).** It melts at **227 degrees C**; the listing's 217 is the figure for other lead-free alloys. Set the iron to **about 350**. Lead-free wets more slowly than leaded solder: put flux on every pair of 0603 pads before the part goes on, because the flux inside the wire burns off before a part this small is done, and give each joint its two or three seconds. A good lead-free joint is a little duller than a leaded one; judge it by its shape. If a joint takes more than three seconds, the tip is dirty or too small: clean it, add flux, do not press harder. Work with fresh air, wash your hands afterwards, keep food away from the bench.
 
 ## How to solder parts this small
 
@@ -103,6 +108,10 @@ Practise on the spare resistors first if the seller sent any. Every two-pad part
 A dab of flux on the pads before each part is never wrong. Hold the part down with the tweezers while the first joint cools, or it lifts on one side. Then look at it.
 
 <p align="center"><img src="img/07-joints.png" width="100%"></p>
+
+<p align="center"><img src="img/fig-solder.png" width="72%"></p>
+
+**Fig 1.** The iron touches pad and end cap together; the solder only flows once the joint passes 227 C, and then it climbs the end cap in a concave ramp. Take the wire away first, then the iron, and keep still.
 
 > **To take a part off again:** flux, then heat both ends in turn, quickly, until the part slides; or add solder so one blob covers both ends, and lift the part with the tweezers. Clean the pads with braid before the new part goes on. Pads this small come off the board if you pull on a part that is still soldered.
 
@@ -152,6 +161,10 @@ Resistors have no polarity. **R1, R3, R5, R7** are 47 ohm (gate resistors). **R2
 | 33 k | R10 |  |
 
 <p align="center"><img src="img/01-power.png" width="100%"></p>
+
+<p align="center"><img src="img/fig-power-path.png" width="86%"></p>
+
+**Fig 2.** The same path drawn as parts, one motor channel on the bench: the cell into the battery socket U2, C10 across it, U1 making the 3.3 V the DevKit runs on, and the cell straight to the motor socket, with the MOSFET switching the motor's other lead at the duty the DevKit sets. The positions on this piece of board are a drawing; the silkscreen is the authority.
 
 ### B2  Small capacitors  (9 parts, either way round)
 
@@ -289,6 +302,10 @@ Each motor sits in a rubber ring in its mount. The two motors with **red and blu
 
 <p align="center"><img src="img/04-motor-layout.png" width="62%"></p>
 
+<p align="center"><img src="img/fig-spin.png" width="62%"></p>
+
+**Fig 3.** Seen from above, front right and rear left turn counter-clockwise and take the B propellers; front left and rear right turn clockwise and take the A propellers. Each pair pushes the body the other way round, so they cancel; to turn the nose left the firmware speeds up the clockwise pair and slows the other. The propeller colours here are a drawing: read the letter moulded on each real propeller.
+
 ### E2  Prove each motor  (NO propellers, drone held down)
 
 <p align="center"><img src="img/t-e2-flag.png" width="640"></p>
@@ -319,7 +336,7 @@ Stick a small flag of tape on each shaft so you can see it turn, and hold the dr
 
 The battery sits under the centre of the board, in the bracket, its lead towards the tail where the connector is. Fix it so it cannot slide: a rubber band or a strip of hook-and-loop. The drone must balance level when you hold it between two fingers at the middle of the left and right sides.
 
-### F2  Bumper  (`guard`, optional, PETG)
+### F2  Bumper  (`guard`, optional, red PETG)
 
 **You need:** 1 x bumper
 
