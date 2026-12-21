@@ -1,3 +1,8 @@
+<a href="https://github.com/Project-Olivaw"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/olivaw-lockup-project-dark.png">
+  <img src="docs/brand/olivaw-lockup-project-light.png" alt="Project Olivaw" width="300">
+</picture></a>
+
 # Olivaw Minidrone
 
 **Status: reverse engineered, designed and simulated. Not built yet.**
@@ -37,6 +42,21 @@ So this repository does the job the instructions did not:
 - **where every fact came from**: [docs/sources.md](docs/sources.md) (77 sources, what could
   not be opened, and thirteen points where sources disagree), and a reading list,
   [docs/papers/README.md](docs/papers/README.md).
+
+## What to buy before the first joint
+
+The kit has no battery, and none of our orders has a 1S pack yet. Still to buy:
+
+- a **1S 3.7 V LiPo with a PH 2.0 plug**, about 500 to 900 mAh, **25C or more**, small enough
+  for the bay under the board (about 40 x 25 x 9 mm `[measure]`), and a **1S charger**. Never
+  the 2S or 3S packs meant for the other robots;
+- **flux** (pen or paste), **pointed tweezers**, **desoldering braid**, a loupe if the phone's
+  macro is not enough, small side cutters, isopropyl alcohol and **safety glasses**.
+
+Already on the bench: the Fanttik T1 Max iron, lead-free Sn99.3Cu0.7 wire 0.8 mm (it melts at
+227 C, so the tip goes to about 350 C), the multimeter, a logic analyser, a wire stripper, a
+silicone mat, heat-shrink and PH 2.0 pigtails. Details and reasons:
+[hardware/bom.md](hardware/bom.md), sections 2 and 3.
 
 ## What "not built yet" means
 
@@ -87,7 +107,7 @@ All of it: [docs/13-safety.md](docs/13-safety.md).
 | You want to | Go to |
 | --- | --- |
 | Build the kit | [docs/00-overview.md](docs/00-overview.md), then the [manual](docs/manual/README.md) |
-| Know what to buy (battery, tools) | [hardware/bom.md](hardware/bom.md), [docs/02-tools.md](docs/02-tools.md) |
+| Know what to buy (battery, tools) | [hardware/bom.md](hardware/bom.md), [docs/02-tools.md](docs/02-tools.md): what is already on our bench, what is not |
 | Just fly the vendor's firmware | [docs/05-stock-firmware.md](docs/05-stock-firmware.md) |
 | Understand the circuit | [docs/reverse-engineering/](docs/reverse-engineering/README.md) |
 | Understand the control | [docs/derivations/](docs/derivations/01-quadrotor-dynamics.md) |
