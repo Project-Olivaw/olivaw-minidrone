@@ -47,7 +47,7 @@ to that table.
 | --- | --- | --- | --- | --- |
 | 21 | Spin directions | front left and rear right clockwise (red and blue wires, propeller A); front right and rear left counter-clockwise (black and white, B). **One independent firmware states the opposite** | tape flag on each shaft, one motor at a time from the bench app, look from above. Then, propellers on and drone held down: all four blow downwards | 7 |
 | 22 | Corner of each channel | M1 front right, M2 rear right, M3 rear left, M4 front left | the bench app's pin check | 3 |
-| 23 | Propeller diameter and marks | 75 mm, A and B moulded near the hub | ruler | 12 |
+| 23 | Propeller diameter, marks and colours | 75 mm, A and B moulded near the hub. The drawings colour A black and B red; the real colours are unknown | ruler; look at the hub | 12 |
 | 24 | Maximum thrust of one motor | 0.35 N | thrust stand: motor on a kitchen scale, [../11-tuning.md](../11-tuning.md) | |
 | 25 | Thrust curve shape | 30 percent linear, 70 percent quadratic | the same stand, five duties | |
 | 26 | Thrust time constant | 50 ms | step response on the rig | |
@@ -64,7 +64,7 @@ to that table.
 | 32 | Core size, arm width, board thickness | 46, 8, 1.6 mm (from a photograph) | calipers. The jig's pocket depends on the outline: measure the board before printing the jig |
 | 33 | Height of the motor cans, feet, battery bay | 19, 20, 12 mm | calipers; the bumper's clip height depends on the first |
 | 34 | Soldered board mass | 16 g | scale |
-| 35 | DevKit mass and size, row spacing, header height | 9.6 g; 51.5 x 28 mm; 25.4 mm; 8.5 mm | scale and calipers. Some 30-pin boards have another row spacing: check it fits H1 and H2 before soldering them |
+| 35 | DevKit mass and size, row spacing, header height | 9.6 g; 51.5 x 28 mm; 25.4 mm; 8.5 mm. The CAD parts library draws the DevKit 52.4 mm long, the figures with rows 22.86 mm apart | scale and calipers. Some 30-pin boards have another row spacing: check it fits H1 and H2 before soldering them |
 | 36 | Battery size and mass | 40 x 25 x 9 mm, 20 g | scale and calipers |
 | 37 | Centre of gravity | at the board centre | balance on a ruler edge, both ways |
 | 38 | Drag coefficients | guesses | not needed before free flight |
