@@ -1,4 +1,4 @@
-// Fig 3: one end of an 0603 resistor soldered with lead-free wire. The other end was tacked first
+// Fig 1: one end of an 0603 resistor soldered with lead-free wire. The other end was tacked first
 // (the "tin one pad" method). The iron heats pad and part together; only when the joint passes the
 // alloy's melting point does the solder flow and wet both, and lead-free wets more slowly than leaded.
 import { builder } from "../kit/core/part.mjs";
@@ -50,7 +50,7 @@ function fillet(P, opts = {}) {
 
 export default {
   id: "solder",
-  fig: "Fig 3",
+  fig: "Fig 1",
   title: "A lead-free joint on an 0603 part",
   hint: "drag to set the tip temperature",
   caption: "One end of a resistor, the other already tacked. The iron touches pad and part together; the joint " +

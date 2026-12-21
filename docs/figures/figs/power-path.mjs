@@ -1,4 +1,4 @@
-// Fig 1: the board's power path, one motor channel on the bench. The 1S cell feeds the board
+// Fig 2: the board's power path, one motor channel on the bench. The 1S cell feeds the board
 // through U2; C10 smooths it; U1 makes the 3.3 V the DevKit runs on; the cell also feeds the motor,
 // and the MOSFET Q1 switches the motor's low side at the PWM duty the DevKit sets on its gate.
 import { benchPlate } from "../kit/parts/bench.mjs";
@@ -39,7 +39,7 @@ const PADS = { pwm: [8, -11], v33: [-12.5, -12], gnd: [-4, -15] };
 
 export default {
   id: "power-path",
-  fig: "Fig 1",
+  fig: "Fig 2",
   title: "From the cell to a motor",
   hint: "drag to set the duty",
   caption: "One motor channel of the board, on the bench. The 1S cell feeds the board through the battery socket U2. " +

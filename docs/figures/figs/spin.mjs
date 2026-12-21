@@ -1,4 +1,4 @@
-// Fig 2: which way each propeller turns, and how the drone uses that to turn. Two motors turn
+// Fig 3: which way each propeller turns, and how the drone uses that to turn. Two motors turn
 // clockwise and two counter-clockwise, so their reaction torques cancel; to yaw, the firmware speeds
 // up one pair and slows the other by the same amount, and the body turns against the faster pair.
 import { benchPlate } from "../kit/parts/bench.mjs";
@@ -31,7 +31,7 @@ const dutyOf = (spin, yaw) => HOVER * (1 - spin * SHARE * clamp(yaw / 100, -1, 1
 
 export default {
   id: "spin",
-  fig: "Fig 2",
+  fig: "Fig 3",
   title: "Which way each propeller turns",
   hint: "drag to yaw",
   caption: "Seen from above, front right and rear left turn counter-clockwise; front left and rear right turn " +
