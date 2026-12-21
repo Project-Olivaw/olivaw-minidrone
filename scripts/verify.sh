@@ -70,14 +70,23 @@ run "hardware and manual scripts compile" . python3 -m compileall -q hardware/sc
 for s in "$ROOT"/scripts/*.sh "$ROOT"/hardware/cad/cad.sh; do
   bash -n "$s" || FAILED+=("bash -n $s")
 done
+step_canon() {
+  # A STEP file with its write time dropped, entity numbers blanked and lines sorted: the same
+  # model written twice. The assembly's colour styles come out in a different order on every run
+  # (OCCT orders them by shape address), which renumbers the entities without changing anything.
+  grep -v "^FILE_NAME(" | sed -E 's/#[0-9]+/#/g' | LC_ALL=C sort
+}
 cad_check() {
   # Rebuild, then compare with what is committed. A STEP file carries the time it was written:
-  # a file whose only difference is that line is put back, anything else is a stale output.
+  # a file whose only difference is that line, or the order of its entities, is put back; anything
+  # else is a stale output.
   ./cad.sh >/dev/null || return 1
   local f stale=0
   while IFS= read -r f; do
-    if [ "$(git diff --numstat -- "$ROOT/$f" | cut -f1,2)" = "1	1" ] &&
-      git diff -U0 -- "$ROOT/$f" | grep -q "^+FILE_NAME("; then
+    if { [ "$(git diff --numstat -- "$ROOT/$f" | cut -f1,2)" = "1	1" ] &&
+      git diff -U0 -- "$ROOT/$f" | grep -q "^+FILE_NAME("; } ||
+      { [[ "$f" == *.step ]] &&
+        cmp -s <(step_canon < "$ROOT/$f") <(git -C "$ROOT" show "HEAD:$f" | step_canon); }; then
       git -C "$ROOT" checkout -q -- "$f"
     else
       echo "  stale CAD output: $f (run hardware/cad/cad.sh and commit)"
