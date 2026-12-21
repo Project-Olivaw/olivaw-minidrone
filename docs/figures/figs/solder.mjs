@@ -57,7 +57,7 @@ export default {
     "warms, and only past 227 C, the melting point of the Sn99.3Cu0.7 wire, does the solder flow onto both. " +
     "Lead-free needs the tip near 350 C and wets more slowly than leaded solder: flux the pads first, and give " +
     "the joint its second or two. Take the wire away first, then the iron, and keep still until it sets. " +
-    "Below about 290 C at the tip the joint never gets there. The timings are a drawing.",
+    "Drag the tip colder and the joint creeps up to the melting point, or never reaches it. The timings are a drawing.",
   keys: [{ mark: "lit", label: "molten solder" }, { mark: "mid", label: "0603 resistor on its two lands, 0.8 mm wire" }],
   width: 940,
   height: 600,
