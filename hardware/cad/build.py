@@ -3,8 +3,10 @@ and one STL per printed part, and CAD_REPORT.md. Run ./cad.sh.
 
 Printed: the propeller bumper (`guard`), the soldering jig (`solder_jig`), the tether rig
 (`rig_base`, `rig_upright` x 2, `rig_cradle`, `rig_pad`) and a fit test piece. The drone itself is a
-reference model made of plain bodies, so the manual can draw it; it is a kit, not our design.
-Component names carry the prefixes the manual colours by: ref_ (motors, rings, shafts, propellers),
+reference model, so the manual can draw it; it is a kit, not our design. The bought parts the makerkit's
+parts library has (motors, propellers, DevKit, IMU module, battery, its header, bearings, inserts) come
+from `olivaw_parts` (parts_lib.py); the board and the rest are plain bodies (parts_ref.py).
+Component names carry the prefixes the manual colours by: ref_ (motors, rings, propellers, plugs),
 pcb_, blk_, bat_, brg_, scr8_ / scr12_ / scr16_ (M3 screws by length), ins_, stp_.
 """
 import sys
@@ -13,6 +15,7 @@ import cadquery as cq
 
 import parts_guard
 import parts_jig
+import parts_lib
 import parts_ref
 import parts_rig
 from cadlib import (BODY_Z, GU, H, HERE, JG, P, PROP_R, PT, RG, RING_R_IN, Z_STACK_TOP, pcb_outline, roll, to_world,
@@ -21,16 +24,20 @@ from cadlib import (BODY_Z, GU, H, HERE, JG, P, PROP_R, PT, RG, RING_R_IN, Z_STA
 DENSITY_G_CM3 = {"PETG": 1.27, "PLA": 1.24, "TPU": 1.21}
 TOL_MM3 = 1.0
 JIG_AT = (0.0, 240.0, 0.0)          # where the jig and a bare board sit in the assembly: beside the rig
+# Spools from roadmap/hardware-pool.md, in the brand's colours (olivaw-makerkit docs/brand.md): white body,
+# red for the one accent (the bumper is PETG, and the red spool is PETG), black TPU for what gives.
+SPOOL = {"PETG white": "white ELEGOO Rapid PETG", "PETG red": "red ELEGOO PETG", "TPU black": "black TPU 95A"}
 
-# name -> (solid in the assembly frame, material, turn to print orientation as (axis, degrees) or None, note)
+# name -> (solid in the assembly frame, material, turn to print orientation as (axis, degrees) or None, note, spool)
 PRINTED = {
-    "guard": (to_world(parts_guard.guard()), GU["material"], ((1, 0, 0), 180), "flat face down, no supports, 2 perimeters"),
-    "solder_jig": (parts_jig.jig().translate(JIG_AT), "PETG", None, "flat; measure the real board first"),
-    "rig_base": (parts_rig.base(), "PETG", None, "flat"),
-    "rig_upright": (parts_rig.upright(), "PETG", ((0, 1, 0), 90), "outer face down; print two"),
-    "rig_cradle": (parts_rig.cradle(), "PETG", None, "flat on the underside of the spine, no supports"),
-    "rig_pad": (parts_rig.pad(), "TPU", None, "flat"),
-    "fit_test": (parts_guard.fit_test(), "PETG", None, "print first"),
+    "guard": (to_world(parts_guard.guard()), GU["material"], ((1, 0, 0), 180), "flat face down, no supports, 2 perimeters",
+              "PETG red"),
+    "solder_jig": (parts_jig.jig().translate(JIG_AT), "PETG", None, "flat; measure the real board first", "PETG white"),
+    "rig_base": (parts_rig.base(), "PETG", None, "flat", "PETG white"),
+    "rig_upright": (parts_rig.upright(), "PETG", ((0, 1, 0), 90), "outer face down; print two", "PETG white"),
+    "rig_cradle": (parts_rig.cradle(), "PETG", None, "flat on the underside of the spine, no supports", "PETG white"),
+    "rig_pad": (parts_rig.pad(), "TPU", None, "flat", "TPU black"),
+    "fit_test": (parts_guard.fit_test(), "PETG", None, "print first, in the bumper's filament", "PETG red"),
 }
 # instance -> (printed part, solid as placed); fit_test is not in the assembly
 PLACED = {
@@ -45,6 +52,7 @@ PLACED = {
 DRONE_BODY = parts_ref.drone_bodies()
 DRONE = {k: to_world(v) for k, v in DRONE_BODY.items()}
 HARDWARE = parts_ref.rig_hardware()
+LIBRARY = parts_ref.library_world()         # the library parts, for the STEP file with named sub-components
 # a second, bare board lying in the jig, as it does while it is soldered
 BARE = {"pcb_bare_1": parts_ref.pcb_frame().translate((JIG_AT[0], JIG_AT[1], JG["floor_mm"] - pcb_outline().val().BoundingBox().zmin))}
 BOUGHT = {**DRONE, **HARDWARE, **BARE}
@@ -53,7 +61,7 @@ FIXED = ["rig_base_1", "rig_upright_1", "rig_upright_2"]
 # pairs that touch on purpose: a part seated in its pocket
 ALLOWED = [("guard_1", "ref_motor_"), ("rig_upright_", "brg_623_"), ("rig_cradle_1", "stp_strap"), ("rig_pad_1", "stp_strap")]
 SKIP_PREFIX = ("scr", "ins_")       # fasteners sit inside their holes
-STACK = ("pcb_devkit", "blk_radio_module", "blk_usb", "blk_header_left", "blk_header_right")
+STACK = ("pcb_devkit", "blk_header_left", "blk_header_right")
 
 
 def common(a, b):
@@ -110,13 +118,14 @@ def checks():
     notes.append(f"Each propeller disc ({PROP_R * 2:.0f} mm) turns clear of the bumper ({RING_R_IN - PROP_R:.1f} mm radial gap), "
                  "the rig, the strap and the DevKit.")
     disc_low = P["props"]["hub_above_pcb_mm"] - P["props"]["thickness_mm"] / 2
+    top = max(Z_STACK_TOP, all_parts["pcb_devkit"].val().BoundingBox().zmax - BODY_Z)    # params or the library model
     notes.append(f"Seen from above the propeller discs and the bumper rings pass OVER the DevKit. In this model the blades "
-                 f"are {disc_low - Z_STACK_TOP:.1f} mm above its highest point and the bumper "
-                 f"{parts_guard.Z_RING0 - Z_STACK_TOP:.1f} mm. Both depend on `[motors] can_top_above_pcb_mm` and "
+                 f"are {disc_low - top:.1f} mm above its highest point and the bumper "
+                 f"{parts_guard.Z_RING0 - top:.1f} mm. Both depend on `[motors] can_top_above_pcb_mm` and "
                  "`[devkit] standoff_mm`, which are [measure]: turn every propeller by hand before the first spin.")
-    if disc_low - Z_STACK_TOP < 1.0 or parts_guard.Z_RING0 - Z_STACK_TOP < 0.2:
+    if disc_low - top < 1.0 or parts_guard.Z_RING0 - top < 0.2:
         problems.append("the propellers or the bumper are too close to the top of the DevKit")
-    for name, (solid, _, turn, _) in PRINTED.items():
+    for name, (solid, _, turn, _, _) in PRINTED.items():
         flat = solid.rotate((0, 0, 0), turn[0], turn[1]) if turn else solid
         bb = flat.val().BoundingBox()
         if max(bb.xlen, bb.ylen) > PT["bed_mm"]:
@@ -157,17 +166,17 @@ def main():
     report = ["# CAD report", "", "Generated by `build.py` from `hardware/params.toml`. Do not edit.", "",
               "Nothing here was printed or measured. Masses are CAD volume times filament density, as solid.",
               "The drone in the assembly is a reference model of a kit whose dimensions are still `[measure]`.", "",
-              "| Part | Qty | Size as printed (mm) | Volume (cm3) | Mass, solid (g) | Material | Print |",
+              "| Part | Qty | Size as printed (mm) | Volume (cm3) | Mass, solid (g) | Spool | Print |",
               "| --- | --- | --- | --- | --- | --- | --- |"]
     (HERE / "step").mkdir(exist_ok=True)
     (HERE / "stl").mkdir(exist_ok=True)
     qty = {"rig_upright": 2}
-    for name, (solid, material, turn, note) in PRINTED.items():
+    for name, (solid, material, turn, note, spool) in PRINTED.items():
         flat = solid.rotate((0, 0, 0), turn[0], turn[1]) if turn else solid
         bb = flat.val().BoundingBox()
         vol = volume_cm3(solid)
         report.append(f"| {name} | {qty.get(name, 1)} | {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.1f} | {vol:.2f} | "
-                      f"{vol * DENSITY_G_CM3[material]:.1f} | {material} | {note} |")
+                      f"{vol * DENSITY_G_CM3[material]:.1f} | {SPOOL[spool]} | {note} |")
         cq.exporters.export(solid, str(HERE / "step" / f"{name}.step"))
         c = bb.center
         cq.exporters.export(flat.translate((-c.x, -c.y, -bb.zmin)), str(HERE / "stl" / f"{name}.stl"))
@@ -175,7 +184,11 @@ def main():
     for inst, (_, solid) in PLACED.items():
         asm.add(solid, name=inst)
     for inst, solid in BOUGHT.items():
-        asm.add(solid, name=inst)
+        if inst in LIBRARY:
+            part, at = LIBRARY[inst]
+            asm.add(part.assembly(inst, at))
+        else:
+            asm.add(solid, name=inst)
     asm.save(str(HERE / f"{P['robot']['slug']}-assembly.step"))
 
     problems, notes = checks()
@@ -196,6 +209,14 @@ def main():
                "level by itself; the ballast screw under the spine trims it.",
                f"- Roll inertia of cradle and pad about the pivot: {ixx:.2e} kg m2 (`[rig] cradle_ixx_kg_m2`, used by the simulator).",
                f"- Body origin (top face of the board) at z = {BODY_Z:.1f} mm; pivot at z = {H:.1f} mm.",
+               "", "## Bought parts from the library", "",
+               "- Motors, propellers, DevKit, IMU module, battery, its PH 2.0 header, 623ZZ bearings and M3 inserts are "
+               "the makerkit's `olivaw_parts` models, placed where the old reference bodies were. The board, its mount "
+               "legs, the rubber rings, the capacitors, the MX1.25 motor headers and the female headers are still plain bodies.",
+               "- The library's propeller \"a\" is the counter-clockwise blade; this kit letters that blade B. Each "
+               "propeller is placed by the way its motor turns, and coloured by the kit's letter (A black, B red). The "
+               "kit's real propeller colours are [measure].",
+               *[f"- Library model and params.toml differ: {m}. The mount follows params.toml." for m in parts_lib.mismatches()],
                "", "## Print notes", "",
                "- `fit_test` first: it has the 623ZZ seat, an M3 insert hole and the motor clip. If the clip is loose or will "
                "not go on, the can is not 8.5 mm: measure it and correct `[motors] can_diameter_mm`.",
