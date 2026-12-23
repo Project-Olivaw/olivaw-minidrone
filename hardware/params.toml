@@ -282,7 +282,7 @@ insert_depth_mm = 6.0
 insert_boss_mm = 9.2
 
 [bearing]
-# 623ZZ from the owned 68-piece kit (jansen-walker/hardware/bom.md).
+# 623ZZ from the owned 68-piece kit (potro/hardware/bom.md).
 name = "623ZZ"
 bore_mm = 3.0
 od_mm = 10.0
