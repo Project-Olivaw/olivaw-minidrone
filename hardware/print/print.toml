@@ -1,0 +1,67 @@
+# What to print, in which plastic, with which care. `./print.sh` turns this into ready OrcaSlicer files and PRINT.md.
+# use:   fast (big shells, chassis) | strong (carries load) | fine (small visible detail) | fit (bearings, shafts, test pieces) | flex (TPU)
+# Optional per part: qty, optional, supports, infill, walls, brim, turn (degrees), swap_mm and swap_to, note. Meanings: olivaw-makerkit/starter/print/print.toml
+# Weight: only `guard` flies. It keeps the CAD report's two perimeters and is filled solid, because the mass budget ([mass] guard_g in
+# ../params.toml) is its solid mass. It shares the preset of `fit_test`, so the clip you test is the clip you get. The rig stays on the bench.
+
+max_hours = 7
+status = "**Sliced, not printed yet.** The drone's sizes are still estimates: do the fit test, and measure before the jig and the bumper."
+
+[steps]
+"1 fit test" = "Try the clip on a real motor and a 623 bearing in the seat before printing anything else."
+"2 solder jig" = "Optional. Wait until the real board is measured and `[frame]` in `hardware/params.toml` is right; cardboard with the outline cut out does the same job until then."
+"3 bumper" = "Optional. Only when the clip of the fit test holds a motor and the propeller is measured. It keeps blade tips off a wall; it does not protect fingers."
+"4 tether rig" = "The rig holds the drone for its first tests: it can only roll."
+
+[[part]]
+stl = "cad/stl/fit_test.stl"
+spool = "red PETG"
+use = "fit"
+step = "1 fit test"
+note = "Same spool and preset as the bumper. If the clip is loose or will not go on, measure the motor and correct `[motors] can_diameter_mm`."
+
+[[part]]
+stl = "cad/stl/solder_jig.stl"
+spool = "white Rapid PETG"
+use = "strong"
+step = "2 solder jig"
+optional = true
+
+[[part]]
+stl = "cad/stl/guard.stl"
+spool = "red PETG"
+use = "fit"
+step = "3 bumper"
+optional = true
+walls = "2"
+infill = "100%"
+note = "It flies: the simulator assumes 8.0 g and the slicer gives 7.3 g for the part alone; the other 1.0 g of the file are brim. Cut the brim off, then weigh it."
+
+[[part]]
+stl = "cad/stl/rig_base.stl"
+spool = "white Rapid PETG"
+use = "strong"
+step = "4 tether rig"
+note = "Flat, screw head recesses down."
+
+[[part]]
+stl = "cad/stl/rig_upright.stl"
+qty = 2
+spool = "white Rapid PETG"
+use = "fit"
+step = "4 tether rig"
+note = "Lies on its outer face: the bearing seat and the stop peg point up."
+
+[[part]]
+stl = "cad/stl/rig_cradle.stl"
+spool = "white Rapid PETG"
+use = "strong"
+step = "4 tether rig"
+infill = "100%"
+note = "Printed solid on purpose: the simulator's roll inertia of the rig ([rig] cradle_ixx_kg_m2) is worked out for a solid cradle."
+
+[[part]]
+stl = "cad/stl/rig_pad.stl"
+spool = "black TPU 95A"
+use = "flex"
+step = "4 tether rig"

@@ -115,6 +115,11 @@ All of it: [docs/13-safety.md](docs/13-safety.md).
 | Fix something | [docs/12-troubleshooting.md](docs/12-troubleshooting.md) |
 | Check our sources | [docs/sources.md](docs/sources.md) |
 
+## Print it
+
+[hardware/print/PRINT.md](hardware/print/PRINT.md) lists ready OrcaSlicer files, in printing order: open one, slice, upload, print.
+The settings are inside. Sliced, not printed yet: start with the fit test.
+
 ## Layout
 
 | Path | What |

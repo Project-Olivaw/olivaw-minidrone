@@ -1,0 +1,100 @@
+[
+ {
+  "file": "red-petg/01-fit-test.3mf",
+  "step": "1 fit test",
+  "spool": "red PETG",
+  "use": "fit",
+  "swap_mm": 0,
+  "swap_to": "",
+  "parts": [
+   "fit_test"
+  ],
+  "ok": true,
+  "grams": 3.8,
+  "hours": 0.24,
+  "warnings": [],
+  "pause": []
+ },
+ {
+  "file": "white-rapid-petg/02-solder-jig.3mf",
+  "step": "2 solder jig",
+  "spool": "white Rapid PETG",
+  "use": "strong",
+  "swap_mm": 0,
+  "swap_to": "",
+  "parts": [
+   "solder_jig (optional)"
+  ],
+  "ok": true,
+  "grams": 35.8,
+  "hours": 1.24,
+  "warnings": [],
+  "pause": []
+ },
+ {
+  "file": "red-petg/03-bumper.3mf",
+  "step": "3 bumper",
+  "spool": "red PETG",
+  "use": "fit",
+  "swap_mm": 0,
+  "swap_to": "",
+  "parts": [
+   "guard (optional)"
+  ],
+  "ok": true,
+  "grams": 8.3,
+  "hours": 0.59,
+  "warnings": [],
+  "pause": []
+ },
+ {
+  "file": "black-tpu-95a/04-tether-rig.3mf",
+  "step": "4 tether rig",
+  "spool": "black TPU 95A",
+  "use": "flex",
+  "swap_mm": 0,
+  "swap_to": "",
+  "parts": [
+   "rig_pad"
+  ],
+  "ok": true,
+  "grams": 2.4,
+  "hours": 0.22,
+  "warnings": [],
+  "pause": []
+ },
+ {
+  "file": "white-rapid-petg/05-tether-rig.3mf",
+  "step": "4 tether rig",
+  "spool": "white Rapid PETG",
+  "use": "fit",
+  "swap_mm": 0,
+  "swap_to": "",
+  "parts": [
+   "rig_upright 1",
+   "rig_upright 2"
+  ],
+  "ok": true,
+  "grams": 41.8,
+  "hours": 2.08,
+  "warnings": [],
+  "pause": []
+ },
+ {
+  "file": "white-rapid-petg/06-tether-rig.3mf",
+  "step": "4 tether rig",
+  "spool": "white Rapid PETG",
+  "use": "strong",
+  "swap_mm": 0,
+  "swap_to": "",
+  "parts": [
+   "rig_base",
+   "rig_cradle"
+  ],
+  "ok": true,
+  "grams": 93.7,
+  "hours": 3.81,
+  "warnings": [],
+  "pause": []
+ }
+]
