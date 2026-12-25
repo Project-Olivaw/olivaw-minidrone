@@ -47,7 +47,7 @@ The rig holds the drone for its first tests: it can only roll.
 
 ## Notes
 
-- `fit_test`: Same spool and preset as the bumper. If the clip is loose or will not go on, measure the motor and correct `[motors] can_diameter_mm`.
+- `fit_test`: Same spool and preset as the bumper. If the clip is loose or will not go on, measure the motor and correct `[motors] can_diameter_mm`. The 623ZZ seat is 10.15 mm in the model, an estimate: too tight or loose, change `[bearing] seat_mm` in `hardware/params.toml`, run `hardware/cad/cad.sh` and `./print.sh` before you print the uprights.
 - `guard`: It flies: the simulator assumes 8.0 g and the slicer gives 7.3 g for the part alone; the other 1.0 g of the file are brim. Cut the brim off, then weigh it.
 - `rig_base`: Flat, screw head recesses down.
 - `rig_upright`: Lies on its outer face: the bearing seat and the stop peg point up.

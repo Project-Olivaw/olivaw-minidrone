@@ -48,7 +48,7 @@ PLATE_X1 = UP_X0 - 1.0                           # outer face of a cradle end pl
 PLATE_X0 = PLATE_X1 - RG["end_plate_thickness_mm"]
 STOP_HALF_DEG = RG["stop_angle_deg"] + math.degrees(
     math.asin((RG["stop_peg_diameter_mm"] / 2 + 0.3) / RG["stop_peg_radius_mm"]))
-SEAT_D = BR["od_mm"] - BR["press_fit_undersize_mm"]
+SEAT_D = BR["seat_mm"]
 
 
 def box(x0, x1, y0, y1, z0, z1):

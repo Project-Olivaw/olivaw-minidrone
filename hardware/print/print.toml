@@ -18,7 +18,7 @@ stl = "cad/stl/fit_test.stl"
 spool = "red PETG"
 use = "fit"
 step = "1 fit test"
-note = "Same spool and preset as the bumper. If the clip is loose or will not go on, measure the motor and correct `[motors] can_diameter_mm`."
+note = "Same spool and preset as the bumper. If the clip is loose or will not go on, measure the motor and correct `[motors] can_diameter_mm`. The 623ZZ seat is 10.15 mm in the model, an estimate: too tight or loose, change `[bearing] seat_mm` in `hardware/params.toml`, run `hardware/cad/cad.sh` and `./print.sh` before you print the uprights."
 
 [[part]]
 stl = "cad/stl/solder_jig.stl"
