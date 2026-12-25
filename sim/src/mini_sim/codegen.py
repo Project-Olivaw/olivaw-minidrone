@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 
 from mini_sim import FIRMWARE, REPO_ROOT
-from mini_sim.design import design
+from mini_sim.design import design, trim_limit
 from mini_sim.mixer import allocation
 from mini_sim.params import Params, load
 
@@ -114,6 +114,8 @@ pub const MAX_YAW_RATE_RAD_S: f32 = {f(c["max_yaw_rate_dps"] * rad)};
 pub const MAX_ANGULAR_ACCEL_RAD_S2: f32 = {f(c["max_angular_accel_rad_s2"])};
 /// Output limit of the yaw rate loop, rad/s^2.
 pub const MAX_YAW_ACCEL_RAD_S2: f32 = {f(c["max_yaw_accel_rad_s2"])};
+/// Largest integral of the roll and pitch rate loops, rad/s^2.
+pub const MAX_TRIM_RAD_S2: f32 = {f(trim_limit(p))};
 /// Mahony proportional gain, 1/s.
 pub const MAHONY_KP: f32 = {f(c["mahony_kp"])};
 /// Mahony integral gain, 1/s^2.
@@ -128,8 +130,30 @@ pub const PARAM_SCALE_MAX: f32 = {f(c["param_scale_max"])};
 // ---------------------------------------------------------------- safety
 /// No valid setpoint for this long: failsafe.
 pub const LINK_TIMEOUT_MS: u32 = {s["link_timeout_ms"]};
-/// Failsafe: thrust ramps to zero over this, then disarm.
+/// Failsafe while it may be flying: a descent on a little less than the hover throttle for this long.
+pub const FAILSAFE_DESCENT_MS: u32 = {s["failsafe_descent_ms"]};
+/// The descent starts at this share of the hover throttle.
+pub const DESCENT_FIRST: f32 = {f(s["descent_first_pct"] / 100.0)};
+/// And ends at this one.
+pub const DESCENT_LAST: f32 = {f(s["descent_last_pct"] / 100.0)};
+/// A climb is braked first, with this share.
+pub const DESCENT_BRAKE: f32 = {f(s["descent_brake_pct"] / 100.0)};
+/// Only a climb faster than this, and until it sinks this fast, m/s.
+pub const DESCENT_BRAKE_OVER_M_S: f32 = {f(s["descent_brake_over_m_s"])};
+/// And never for longer than this.
+pub const DESCENT_BRAKE_MAX_MS: u32 = {s["descent_brake_max_ms"]};
+/// On the way down, a specific force above this is the floor, g.
+pub const TOUCHDOWN_G: f32 = {f(s["touchdown_g"])};
+/// The end of every failsafe: thrust ramps to zero over this, then disarm.
 pub const FAILSAFE_RAMP_MS: u32 = {s["failsafe_ramp_ms"]};
+/// The hover throttle is learned over this long, seconds.
+pub const HOVER_MEAN_S: f32 = {f(s["hover_mean_s"])};
+/// Under this throttle, a share of full thrust, the drone cannot be flying.
+pub const LIFT_GATE: f32 = {f(p.hover_fraction * s["lift_gate_pct"] / 100.0)};
+/// Once the throttle was here, the drone has flown.
+pub const LIFT_SURE: f32 = {f(min(0.95, p.hover_fraction * s["lift_sure_pct"] / 100.0))};
+/// Under the gate for this long: on the floor again, seconds.
+pub const LIFT_FLOOR_S: f32 = {f(s["lift_floor_ms"] / 1000.0)};
 /// Cosine of the tilt past which an armed drone cuts its motors.
 pub const TILT_LIMIT_COS: f32 = {f(math.cos(s["tilt_limit_deg"] * rad))};
 /// Arming needs roll and pitch inside this, rad.
@@ -158,9 +182,11 @@ pub const MOTOR_TEST_MAX_MS: u32 = {s["motor_test_max_ms"]};
 pub const MOTOR_TEST_MAX_PERMILLE: u16 = {s["motor_test_max_permille"]};
 /// Throttle cap for tethered tests, thousandths.
 pub const RIG_THROTTLE_CAP_PERMILLE: u16 = {s["rig_throttle_cap_permille"]};
-/// Battery: refuse to arm under this, millivolt.
+/// Battery at rest: refuse to arm under this, millivolt.
+pub const BATTERY_ARM_MV: u16 = {round(bat["arm_v"] * 1000)};
+/// Battery under load: warn under this, millivolt.
 pub const BATTERY_LOW_MV: u16 = {round(bat["low_v"] * 1000)};
-/// Battery: failsafe under this while armed, millivolt.
+/// Battery under load: failsafe under this, millivolt.
 pub const BATTERY_CRITICAL_MV: u16 = {round(bat["critical_v"] * 1000)};
 /// Battery: a reading under this means no battery is connected, millivolt.
 pub const BATTERY_PRESENT_MV: u16 = {round(bat["present_v"] * 1000)};
@@ -249,8 +275,16 @@ export const DRONE = {{
   armLevelDeg: {f(s["arm_level_deg"])},
   rigThrottleCapPermille: {s["rig_throttle_cap_permille"]},
   batteryFullMv: {round(bat["full_v"] * 1000)},
+  batteryArmMv: {round(bat["arm_v"] * 1000)},
   batteryLowMv: {round(bat["low_v"] * 1000)},
   batteryCriticalMv: {round(bat["critical_v"] * 1000)},
+  batteryPresentMv: {round(bat["present_v"] * 1000)},
+  batteryCriticalHoldMs: {s["battery_critical_hold_ms"]},
+  liftGatePermille: {round(p.hover_fraction * s["lift_gate_pct"] * 10)},
+  failsafeDescentMs: {s["failsafe_descent_ms"]},
+  failsafeRampMs: {s["failsafe_ramp_ms"]},
+  sessionTimeoutMs: {s["session_timeout_ms"]},
+  tiltLimitDeg: {f(s["tilt_limit_deg"])},
 }} as const;
 '''
 

@@ -151,6 +151,12 @@ def saturation(p: Params | None = None) -> Result:
     return _free(p, Perturbation(), flight, "saturation")
 
 
+def failsafe_s(p: Params) -> float:
+    """The longest a failsafe may take from the last setpoint to the motors off, when it did not begin in a climb."""
+    s = p["safety"]
+    return (s["link_timeout_ms"] + s["failsafe_descent_ms"] + s["failsafe_ramp_ms"]) / 1000.0
+
+
 def link_loss(p: Params | None = None, height_m: float = 0.5) -> Result:
     """The ground station goes silent in a banked hover."""
     p = p or load()
@@ -160,7 +166,7 @@ def link_loss(p: Params | None = None, height_m: float = 0.5) -> Result:
         s.run(1.0, pilot)
         t0 = s.ms / 1000.0
         pilot.silent = True
-        s.run(2.0, pilot)
+        s.run(failsafe_s(p) + 0.2, pilot)
         t, state = np.array(s.log.t), np.array(s.log.state)
         duty, rpy, pos = s.log.array("duty"), s.log.array("rpy_deg"), s.log.array("pos")
         w = s.log.since(t0)
@@ -169,9 +175,11 @@ def link_loss(p: Params | None = None, height_m: float = 0.5) -> Result:
         ramp = (t >= t0 + t_fail + 0.3) & (t <= t0 + t_off) & (pos[:, 2] > 0.0)
         landed = np.argmax((pos[w][:, 2] <= 0.0) & (t[w] > t0 + 0.1))
         vz = np.gradient(pos[w][:, 2], t[w])
+        side = np.hypot(*(pos[w][max(landed - 1, 0)][:2] - pos[w][0][:2]))
         return {"failsafe_after_s": float(t_fail), "motors_off_after_s": float(t_off),
                 "tilt_in_ramp_max_deg": float(np.max(np.hypot(rpy[ramp, 0], rpy[ramp, 1]))) if ramp.any() else 0.0,
-                "touchdown_speed_m_s": float(-vz[max(landed - 1, 0)]), "state": s.log.state[-1], "reason": s.log.reason[-1]}
+                "touchdown_speed_m_s": float(-vz[max(landed - 1, 0)]), "drift_m": float(side),
+                "height_gained_m": float(pos[w][:, 2].max() - pos[w][0][2]), "state": s.log.state[-1], "reason": s.log.reason[-1]}
 
     return _free(p, Perturbation(), flight, "link loss", height_m)
 

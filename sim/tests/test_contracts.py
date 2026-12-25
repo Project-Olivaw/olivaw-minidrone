@@ -69,6 +69,6 @@ def test_bench_limits_are_sane():
     assert s["motor_test_max_permille"] <= 300, "a bench test never needs more than a gentle spin"
     assert s["motor_test_max_ms"] <= 5000
     assert s["session_timeout_ms"] > s["motor_test_max_ms"], "a test must not outlive its session by design"
-    assert p["battery"]["present_v"] < p["battery"]["critical_v"] < p["battery"]["low_v"] < p["battery"]["nominal_v"]
+    assert p["battery"]["present_v"] < p["battery"]["critical_v"] < p["battery"]["low_v"] < p["battery"]["arm_v"]
     link = p["link"]
     assert len(link["ap_password"]) >= 8 and link["udp_port"] not in (14550, 8080), "not the stock firmware's ports"

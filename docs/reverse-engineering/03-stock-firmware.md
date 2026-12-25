@@ -113,10 +113,10 @@ says what that gives up).
 | --- | --- | --- |
 | Throttle above 5 percent when unlocking | refuses | refuses, and also wants the drone level and still |
 | Radio receiver silent | after 1 s: levels and reduces thrust to zero over 10 s | (no receiver support) |
-| **Web page silent** | **after 8 s**: the same slow descent | after 0.4 s: levels and ramps down over 1.5 s |
+| **Web page silent** | **after 8 s**: the same slow descent | after 0.4 s: levels and comes down in up to 5 s, until it feels the floor |
 | Upside down | past about 134 degrees for 1.5 s: motors off | past 65 degrees: motors off at once |
-| Battery low on the ground | under 3.5 V: will not unlock | the same |
-| Battery low in the air | under 3.3 V: LED warning; under 3.0 V for about a second: the slow descent | under 3.2 V for 1 s: ramp down |
+| Battery low on the ground | under 3.5 V: will not unlock | under 3.75 V: will not arm |
+| Battery low in the air | under 3.3 V: LED warning; under 3.0 V for about a second: the slow descent | under 3.35 V: warning; under 3.2 V for 1 s: comes down |
 | Supply dips (brown-out) | the chip's brown-out detector is switched off at start-up, so a dip does not reset it cleanly | left at the chip's default; behaviour under sag is `[measure]` |
 | No battery reading | under 0.5 V the checks are skipped | under 2.5 V: reported as "no battery", arming refused |
 

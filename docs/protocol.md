@@ -160,7 +160,10 @@ These are tests in `firmware/mini-core/tests/` (`safety.rs`, `stop.rs`, `bench.r
   battery), never refused, rate-limited or coalesced: a ground station may repeat Stop until it
   sees the Ack (`tests/stop.rs`).
 - **Only setpoints are the heartbeat.** With no valid setpoint for 400 ms while armed the drone
-  levels itself, ramps the thrust to zero over 1.5 s and disarms. A ping does not keep it alive.
+  goes to failsafe: it levels itself, comes down on a little less than its hover throttle for up to 5 s (until it
+  feels the floor), ramps the thrust to zero over 0.8 s and disarms. With a throttle that cannot carry it (under
+  406 permille) only the ramp is left. It never gives more thrust than the last setpoint asked for. A ping does not
+  keep it alive ([derivation](derivations/08-floor.md)).
 - Arm is refused unless: the IMU answers, the gyro is calibrated, a battery is present and not
   low (USB power alone reads as no battery: `battery_low`), setpoints are arriving, the throttle
   is under 5 percent, the drone is level within 10 degrees and still. Arming clears the
@@ -181,8 +184,8 @@ These are tests in `firmware/mini-core/tests/` (`safety.rs`, `stop.rs`, `bench.r
 - Armed and tilted more than 65 degrees from level: motors off at once, `reason` tilt. The IMU
   silent for 5 control ticks (10 ms): motors off, `reason` IMU fault.
 - Battery: under 2.5 V nothing is taken as connected (`vbat_mv` = 0, flag bit 7
-  clear). Under 3.5 V: flag bit 3, and Arm is refused. Under 3.2 V for 1 s while armed: the
-  failsafe ramp, `reason` battery.
+  clear). Under 3.75 V while not flying: flag bit 3, and Arm is refused. While armed or in failsafe, flag bit 3
+  means under 3.35 V: land. Under 3.2 V, or no reading, for 1 s while armed: the failsafe, `reason` battery.
 - ThrottleCap limits the collective throttle the drone will use; the phone app sets 300 permille
   until free flight is turned on.
 

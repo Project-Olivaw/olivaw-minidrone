@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from mini_sim.params import Params
+from mini_sim.params import G, Params
 
 W = np.logspace(-1, 3.5, 6000)          # rad/s grid for the margins
 
@@ -77,6 +77,15 @@ def design(p: Params) -> Gains:
     kyp = _solve_kp(complex(unit_y[0]))
     angle_kp = c["rate_crossover_rad_s"] / c["angle_bandwidth_ratio"]
     return Gains(kp, kp * ki_ratio, kp * tau, kyp, kyp * ky_ratio, angle_kp, fc)
+
+
+def trim_limit(p: Params) -> float:
+    """What the roll and pitch integrators may learn, rad/s^2: the angular acceleration of the worst steady torque
+    they are there for, a centre of mass off to one side and the two motors of that side too strong."""
+    c = p["control"]
+    arm = p["frame"]["motor_square_mm"] / 2000.0
+    lever = c["trim_com_mm"] / 1000.0 + c["trim_side_pct"] / 100.0 * arm / 2.0
+    return p.mass_kg * G * lever / min(p.inertia_kg_m2[:2])
 
 
 def rate_loop(g: Gains, tau: float, delay: float, gain: float = 1.0, w: np.ndarray = W) -> np.ndarray:

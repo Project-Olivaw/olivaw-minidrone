@@ -7,17 +7,15 @@ the choice can be confirmed or changed in the document.
 
 ## Open
 
-1. **Constants the app cannot generate.** `app/src/drone/params.generated.ts` has the link
-   timeout and the arming limits, but not the failsafe ramp (1.5 s), the session timeout
-   (10 s), the tilt limit (65 degrees), the hold time of the critical battery voltage (1 s) or
-   the voltage under which no battery is reported (2.5 V). All five are in the document now,
-   and the simulated drone in the app (`src/features/link/logic/simDrone.ts`) types them from
-   it. Request: export them from `hardware/params.toml` through `mini codegen`, so a change in
-   one place cannot leave the simulated drone behind.
-
-2. **Link quality.** There is no signal strength in Telemetry or Status. The app shows the share
+1. **Link quality.** There is no signal strength in Telemetry or Status. The app shows the share
    of the expected telemetry frames (50 Hz) that arrived in the last second, and the round trip
    of a Ping. Request (optional): the access point's RSSI for the connected station in Status.
+
+## Settled on 25 December 2026
+
+- **Constants the app could not generate.** The failsafe times, the session timeout, the tilt limit, the hold time
+  of the critical battery voltage and the voltage under which no battery is reported now come from
+  `hardware/params.toml` through `mini codegen`, for the simulated drone in the app and its tests.
 
 ## Answered in commit 9ebfca0 (kept for the record)
 
@@ -28,7 +26,7 @@ the choice can be confirmed or changed in the document.
 - **Two ground stations.** While armed or in failsafe, telemetry stays with the station it was
   already going to, so a second station's ping no longer blinds the phone that is flying.
 - **Tilt, IMU and battery rules** are in the behaviour section. The simulated drone follows
-  them (65 degrees, 2.5 V, 3.2 V for 1 s).
+  them, with the numbers of `params.generated.ts`.
 - **Another protocol version.** "Must not arm ... may show telemetry and may always send Stop":
   the app refuses to arm unless Info says `proto` = 2, shows why, and STOP is never gated.
 

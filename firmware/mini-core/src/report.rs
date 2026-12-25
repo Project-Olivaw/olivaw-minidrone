@@ -62,7 +62,7 @@ impl Core {
     pub fn telemetry(&self) -> Telemetry {
         let o = &self.observed;
         let rpy = self.estimator.attitude().to_euler();
-        let low = o.vbat_mv.is_some_and(|v| v < p::BATTERY_LOW_MV);
+        let low = o.vbat_mv.is_some_and(|v| v < self.supervisor.battery_limit_mv());
         let flags = flag(self.saturated, FLAG_SATURATED)
             | flag(self.supervisor.link_alive(o.now_ms), FLAG_LINK)
             | flag(o.imu_ok, FLAG_IMU_OK)

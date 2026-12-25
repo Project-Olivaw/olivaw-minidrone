@@ -42,7 +42,7 @@ From the physics, in this order: the equations of motion
 mixer, the estimator, the loop design, then the chip drivers from the manufacturers' register
 descriptions. The control maths is shared with the Olivaw drone project (`drone-control`, our
 own crate). The protocol, the supervisor, the safety rules and the tests were designed here.
-Where the stock firmware made a choice we also make (for example refusing to arm under 3.5 V),
+Where the stock firmware made a choice we also make (for example refusing to arm with a low battery),
 it is because the number is a reasonable one for a single cell, and it is marked `[design]` in
 `params.toml` with the vendor's value noted beside it.
 

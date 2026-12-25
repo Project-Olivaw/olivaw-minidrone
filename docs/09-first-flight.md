@@ -20,7 +20,8 @@ the rig passed (a gain, the firmware), the rig comes again first.
 
 ## The room
 
-- Indoors, no wind, doors closed, pets and people out. At least three metres clear all round.
+- Indoors, no wind, doors closed, pets and people out. At least five metres clear all round: when the link is
+  lost the drone comes down by itself, and it drifts while it does ([how far](derivations/08-floor.md)).
 - A soft floor: carpet, a mat, a bed cover. The first landings are falls from 30 cm.
 - The bumper on. It protects walls and propeller tips. **It is not a cage**: fingers reach the
   blades from above and below.
@@ -58,11 +59,11 @@ did not ask for does not get a second to think about it.
 
 | Situation | The firmware |
 | --- | --- |
-| The phone's link is lost for 0.4 s | levels the drone and ramps the thrust to zero over 1.5 s, then disarms. From knee height that is a soft landing; from higher it is a fall |
+| The phone's link is lost for 0.4 s | levels the drone and comes down slowly, for up to five seconds, until it feels the floor; then motors off. In simulation it lands at about 1 m/s from knee height and 2 m/s from 3 m, one to five metres away. **STOP still works all the way down** |
 | Tilted more than 65 degrees | motors off at once |
 | The sensor stops answering | motors off within 10 ms |
-| Battery under 3.2 V for a second | the same ramp-down as a lost link |
-| Battery under 3.5 V | refuses to arm |
+| Battery under 3.2 V for a second in the air | the same descent as a lost link |
+| Battery under 3.75 V at rest | refuses to arm |
 | A firmware hang | the watchdog resets the chip; the motors stop |
 
 It does **not** hold height (no barometer, no height sensor: the throttle is yours), it does

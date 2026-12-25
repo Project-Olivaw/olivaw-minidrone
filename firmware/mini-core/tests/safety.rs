@@ -8,6 +8,9 @@ use common::{Bench, Body, LEVEL, TICK_MS, off};
 use mini_core::{AckCode, Command, Reason, State};
 use mini_params as p;
 
+/// The longest a failsafe may keep a motor turning when nothing is felt on the way down.
+const FAILSAFE_MS: u32 = p::FAILSAFE_DESCENT_MS + p::FAILSAFE_RAMP_MS;
+
 #[test]
 fn boots_disarmed_with_the_motors_off() {
     let mut b = Bench::new();
@@ -46,7 +49,7 @@ fn arming_is_refused_until_every_condition_holds() {
     b.imu = Some(LEVEL);
     b.run(20);
 
-    b.vbat_mv = Some(p::BATTERY_LOW_MV - 1);
+    b.vbat_mv = Some(p::BATTERY_ARM_MV - 1);
     b.run(20);
     assert_eq!(b.send(Command::Arm), AckCode::BatteryLow);
     // USB power only: nothing is measured on the divider, and there is nothing to fly on
@@ -146,7 +149,7 @@ fn link_loss_levels_ramps_down_and_disarms() {
     assert_eq!(b.core.state(), State::Armed, "a short gap is not a link loss");
     assert!(before.last().unwrap().iter().all(|&m| m > 0));
 
-    let ramp = b.run(p::FAILSAFE_RAMP_MS + 40 + 2 * TICK_MS);
+    let ramp = b.run(FAILSAFE_MS + 40 + 2 * TICK_MS);
     let sums: Vec<u32> = ramp
         .iter()
         .map(|d| d.iter().map(|&m| u32::from(m)).sum())
@@ -170,7 +173,7 @@ fn a_link_that_returns_during_the_ramp_does_not_cancel_it() {
     b.run(p::LINK_TIMEOUT_MS + 100);
     assert_eq!(b.core.state(), State::Failsafe);
     b.sticks = Some(900);
-    b.run(p::FAILSAFE_RAMP_MS);
+    b.run(FAILSAFE_MS);
     assert_eq!(b.core.state(), State::Disarmed);
     assert!(off(&b.run(200)));
 }
@@ -238,12 +241,136 @@ fn a_flat_battery_brings_it_down() {
         b.core.telemetry().flags & mini_proto::FLAG_BATTERY_LOW != 0,
         "but it is a warning"
     );
-    b.run(600 + p::FAILSAFE_RAMP_MS + 20);
+    b.run(600 + FAILSAFE_MS + 20);
     assert_eq!(
         (b.core.state(), b.core.telemetry().reason),
         (State::Disarmed, Reason::Battery)
     );
     assert_eq!(b.core.duty_permille(), [0; 4]);
+}
+
+#[test]
+fn a_battery_reading_that_disappears_brings_it_down() {
+    let mut b = Bench::armed(600);
+    b.vbat_mv = None;
+    b.run(500);
+    assert_eq!(
+        b.core.state(),
+        State::Armed,
+        "a few lost readings are not a lost battery"
+    );
+    b.run(600);
+    assert_eq!(
+        (b.core.state(), b.core.telemetry().reason),
+        (State::Failsafe, Reason::Battery)
+    );
+    b.run(FAILSAFE_MS);
+    assert_eq!(b.core.duty_permille(), [0; 4]);
+}
+
+#[test]
+fn low_means_at_rest_what_arming_needs_and_in_the_air_that_it_is_time_to_land() {
+    let low = |b: &Bench| b.core.telemetry().flags & mini_proto::FLAG_BATTERY_LOW != 0;
+    let mut b = Bench::armed(600);
+    b.vbat_mv = Some(p::BATTERY_ARM_MV - 100);
+    b.run(20);
+    assert!(!low(&b), "a pack in use reads lower than at rest");
+    b.vbat_mv = Some(p::BATTERY_LOW_MV - 1);
+    b.run(20);
+    assert!(low(&b));
+    b.send(Command::Stop);
+    b.vbat_mv = Some(p::BATTERY_ARM_MV - 1);
+    b.run(20);
+    assert!(low(&b), "it would not arm again");
+}
+
+fn share(d: &[u16; 4]) -> f32 {
+    d.iter().map(|&m| f32::from(m)).sum()
+}
+
+#[test]
+fn the_failsafe_never_gives_more_than_the_pilot_gave() {
+    // whatever it learned before, whatever the accelerometer says, and whatever the stick was at the end
+    for (hover, last) in [(600, 600), (600, 450), (450, 900), (900, 420), (1000, 100)] {
+        for up in [0.2, 0.9, 1.0, 1.3, 1.9] {
+            let mut b = Bench::armed(hover);
+            b.run(3000);
+            b.sticks = Some(last);
+            b.run(60);
+            let given = share(&b.core.duty_permille());
+            b.sticks = None;
+            b.imu = Some(Body {
+                accel_g: [0.0, 0.0, up],
+                gyro_rad_s: [0.0; 3],
+            });
+            b.run(p::LINK_TIMEOUT_MS + 40);
+            assert_eq!(b.core.state(), State::Failsafe);
+            let way = b.run(p::DESCENT_BRAKE_MAX_MS + FAILSAFE_MS + 20);
+            assert!(way.iter().all(|d| share(d) <= given + 8.0), "{hover} {last} {up}");
+            assert_eq!(
+                b.core.state(),
+                State::Disarmed,
+                "and it ends: {hover} {last} {up}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_floor_ends_the_way_down() {
+    let mut b = Bench::armed(600);
+    b.sticks = None;
+    b.run(p::LINK_TIMEOUT_MS + 1000);
+    assert_eq!(b.core.state(), State::Failsafe);
+    b.imu = Some(Body {
+        accel_g: [0.0, 0.0, p::TOUCHDOWN_G + 0.5],
+        gyro_rad_s: [0.0; 3],
+    });
+    b.run(TICK_MS);
+    b.imu = Some(LEVEL);
+    b.run(p::FAILSAFE_RAMP_MS + 10);
+    assert_eq!(b.core.state(), State::Disarmed);
+    assert_eq!(b.core.duty_permille(), [0; 4]);
+}
+
+#[test]
+fn on_the_floor_or_on_the_rig_a_lost_link_stops_the_motors_at_once() {
+    let mut b = Bench::armed(p::RIG_THROTTLE_CAP_PERMILLE);
+    b.run(3000);
+    b.sticks = None;
+    b.run(p::LINK_TIMEOUT_MS + 40 + p::FAILSAFE_RAMP_MS);
+    assert_eq!(b.core.state(), State::Disarmed, "a throttle that carries nothing");
+}
+
+#[test]
+fn waiting_on_the_floor_does_not_wind_up_a_kick() {
+    // a sensor 0.02 g off sees a tilt that no motor can correct while the feet are on the floor
+    let off_level = Body {
+        accel_g: [0.0, 0.02, 1.0],
+        gyro_rad_s: [0.0; 3],
+    };
+    let sides = |d: &[u16; 4]| (i32::from(d[2] + d[3]) - i32::from(d[0] + d[1])).abs();
+    let start = |wait_ms: u32, cap: u16| {
+        let mut b = Bench::new();
+        b.imu = Some(off_level);
+        b.sticks = Some(0);
+        b.run(p::GYRO_CALIBRATION_MS + 3000);
+        assert_eq!(b.send(Command::Arm), AckCode::Ok);
+        assert_eq!(b.send(Command::ThrottleCap { permille: cap }), AckCode::Ok);
+        b.sticks = Some(500);
+        b.run(wait_ms);
+        assert_eq!(b.send(Command::ThrottleCap { permille: 1000 }), AckCode::Ok);
+        b.sticks = Some(700); // take-off
+        sides(b.run(60).last().unwrap())
+    };
+    let at_once = start(20, 1000);
+    for cap in [1000, p::RIG_THROTTLE_CAP_PERMILLE] {
+        let after_waiting = start(8000, cap);
+        assert!(
+            (after_waiting - at_once).abs() <= 8,
+            "{at_once} permille of difference at once, {after_waiting} after 8 s with a cap of {cap}"
+        );
+    }
 }
 
 #[test]

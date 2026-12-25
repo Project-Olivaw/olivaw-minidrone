@@ -108,7 +108,7 @@ export default function Developer() {
           </Row>
           <Row
             title="Battery"
-            detail={`Resting voltage. Low under ${DRONE.batteryLowMv} mV; 0 is no battery (USB power only).`}
+            detail={`Resting voltage. At rest it needs ${DRONE.batteryArmMv} mV to arm; 0 is no battery (USB power only).`}
           >
             <Stepper
               value={knobs.batteryMv}

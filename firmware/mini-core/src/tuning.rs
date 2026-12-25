@@ -73,6 +73,7 @@ impl Tuning {
                 kd: v[2],
                 d_cutoff_hz: p::D_CUTOFF_HZ,
                 out_limit: p::MAX_ANGULAR_ACCEL_RAD_S2,
+                i_limit: p::MAX_TRIM_RAD_S2,
             },
             yaw: PidConfig {
                 kp: v[4],
@@ -80,6 +81,7 @@ impl Tuning {
                 kd: 0.0,
                 d_cutoff_hz: p::D_CUTOFF_HZ,
                 out_limit: p::MAX_YAW_ACCEL_RAD_S2,
+                i_limit: p::MAX_YAW_ACCEL_RAD_S2,
             },
             inertia_kg_m2: p::INERTIA_KG_M2,
         }

@@ -44,8 +44,8 @@ lithium fire is hard to put out.
 - **Charge** with a charger made for one-cell lithium packs, at 1C or less (0.9 A for
   900 mAh), on a surface that does not burn, in a LiPo bag or a metal box, **never
   unattended** and never overnight.
-- **Do not discharge under 3.0 V** per cell. The firmware warns at 3.5 V and lands at 3.2 V
-  under load; the board itself draws current as long as the plug is in, with no switch.
+- **Do not discharge under 3.0 V** per cell. The firmware does not arm under 3.75 V at rest, warns at 3.35 V in the air and
+  lands at 3.2 V; the board itself draws current as long as the plug is in, with no switch.
   **A battery left plugged in is destroyed in days.**
 - **A cell that is swollen, dented, punctured or was hot** is finished. Do not charge it. Take
   it to a battery collection point.

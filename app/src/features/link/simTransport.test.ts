@@ -1,20 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DRONE } from '../../drone/params.generated';
 import { encodeCommand } from './logic/commands';
 import { decodeReply } from './logic/replies';
 import { SimDrone } from './logic/simDrone';
 import { simTransport } from './simTransport';
-
-const config = {
-  telemetryHz: 50,
-  linkTimeoutMs: 400,
-  armThrottlePermille: 50,
-  armLevelDeg: 10,
-  maxAngleDeg: 25,
-  maxYawRateDps: 180,
-  batteryLowMv: 3500,
-  batteryCriticalMv: 3200,
-};
 
 describe('simulated transport', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -22,7 +12,7 @@ describe('simulated transport', () => {
 
   function open(link: { latencyMs: number; loss: number }) {
     const got: string[] = [];
-    const wire = simTransport(new SimDrone(config), () => link);
+    const wire = simTransport(new SimDrone(DRONE), () => link);
     wire.open(
       (bytes) => {
         const reply = decodeReply(bytes);

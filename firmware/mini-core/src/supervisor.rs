@@ -6,19 +6,24 @@
 //!     ^  ^                                                         |  |
 //!     |  +---- stop / tilt past the limit / IMU lost --------------+  | link lost,
 //!     |                                                               | battery critical
-//!     +---- ramp finished / stop / tilt / IMU lost ---- Failsafe <----+
+//!     +---- it is down / stop / tilt / IMU lost ------- Failsafe <----+
 //!  Disarmed <---- time is up / stop / session expired ---- MotorTest
 //!                 (from Disarmed only, and only with the token of the ground station that
 //!                  last confirmed "propellers are off")
 //! ```
+//!
+//! Failsafe comes down blind: level, on a little less thrust than the drone was hovering on, then to zero. If the
+//! throttle could not have carried it (on the floor, on the rig), straight to zero. `docs/derivations/08-floor.md`.
 
-use drone_control::Setpoint;
+use drone_control::{Descent, Setpoint};
 use mini_params as p;
 use mini_proto::{AckCode, Command, Reason, State};
 
+use crate::config::DESCENT;
+
 /// What the supervisor needs to know about the world each tick.
 #[derive(Debug, Clone, Copy, PartialEq)]
-#[allow(clippy::struct_excessive_bools)] // four independent facts, not a state
+#[allow(clippy::struct_excessive_bools)] // independent facts, not a state
 pub struct Observed {
     /// Milliseconds since boot (wraps; all comparisons use wrapping differences).
     pub now_ms: u32,
@@ -34,6 +39,12 @@ pub struct Observed {
     pub cos_tilt: f32,
     /// Battery, millivolt; `None` when no battery is connected (USB only).
     pub vbat_mv: Option<u16>,
+    /// The throttle that carries the drone, a share of full thrust ([`drone_control::LiftWatch`]).
+    pub hover: f32,
+    /// How fast it climbs, m/s.
+    pub climb_m_s: f32,
+    /// The accelerometer feels a knock.
+    pub bump: bool,
 }
 
 /// What the motors should do this tick.
@@ -71,7 +82,7 @@ pub struct Supervisor {
     reason: Reason,
     sticks: Option<Sticks>,
     throttle_cap_permille: u16,
-    failsafe_from: (u32, u16),
+    descent: Descent,
     test: (u8, u16, u32),
     battery_critical_since: Option<u32>,
     calibrated: bool,
@@ -99,7 +110,7 @@ impl Supervisor {
             reason: Reason::Boot,
             sticks: None,
             throttle_cap_permille: 1000,
-            failsafe_from: (0, 0),
+            descent: Descent::IDLE,
             test: (0, 0, 0),
             battery_critical_since: None,
             calibrated: false,
@@ -131,6 +142,14 @@ impl Supervisor {
     /// The throttle cap in force.
     pub const fn throttle_cap_permille(&self) -> u16 {
         self.throttle_cap_permille
+    }
+
+    /// Under this the battery counts as low: at rest what arming needs, under load the warning.
+    pub const fn battery_limit_mv(&self) -> u16 {
+        match self.state {
+            State::Armed | State::Failsafe => p::BATTERY_LOW_MV,
+            State::Disarmed | State::Calibrating | State::MotorTest => p::BATTERY_ARM_MV,
+        }
     }
 
     /// True while some ground station holds a propellers-off token.
@@ -289,7 +308,7 @@ impl Supervisor {
             return AckCode::Calibrating;
         }
         // no battery measured means USB power only: nothing to fly on
-        if obs.vbat_mv.is_none_or(|v| v < p::BATTERY_LOW_MV) {
+        if obs.vbat_mv.is_none_or(|v| v < p::BATTERY_ARM_MV) {
             return AckCode::BatteryLow;
         }
         let Some(sticks) = self.sticks.filter(|_| self.link_alive(obs.now_ms)) else {
@@ -336,20 +355,7 @@ impl Supervisor {
         }
         match self.state {
             State::Armed => self.tick_armed(obs),
-            State::Failsafe => {
-                let (t0, from) = self.failsafe_from;
-                let elapsed = now.wrapping_sub(t0);
-                if elapsed >= p::FAILSAFE_RAMP_MS {
-                    self.state = State::Disarmed; // the reason was set on the way in
-                    return Drive::Off;
-                }
-                let left = p::FAILSAFE_RAMP_MS - elapsed;
-                let throttle = (u32::from(from) * left / p::FAILSAFE_RAMP_MS) as u16;
-                Drive::Fly {
-                    throttle_permille: throttle,
-                    setpoint: Setpoint::default(),
-                }
-            }
+            State::Failsafe => self.come_down(obs),
             State::MotorTest => {
                 let (motor, duty, until) = self.test;
                 // `until - now` wraps to a huge number once the time is up
@@ -368,7 +374,7 @@ impl Supervisor {
 
     fn tick_armed(&mut self, obs: &Observed) -> Drive {
         let now = obs.now_ms;
-        let critical = obs.vbat_mv.is_some_and(|v| v < p::BATTERY_CRITICAL_MV);
+        let critical = obs.vbat_mv.is_none_or(|v| v < p::BATTERY_CRITICAL_MV);
         self.battery_critical_since = if critical {
             self.battery_critical_since.or(Some(now))
         } else {
@@ -391,12 +397,26 @@ impl Supervisor {
                     Reason::LinkLoss
                 };
                 let last = self.sticks.map_or(0, |s| s.throttle_permille.min(cap));
-                self.failsafe_from = (now, last);
-                Drive::Fly {
-                    throttle_permille: last,
-                    setpoint: Setpoint::default(),
-                }
+                // never more thrust than the pilot was giving
+                let from = (f32::from(last) / 1000.0).min(obs.hover);
+                self.descent = Descent::start(&DESCENT, now, from, from >= p::LIFT_GATE, obs.climb_m_s);
+                self.come_down(obs)
             }
+        }
+    }
+
+    /// The failsafe's throttle now, level; disarmed when it is over.
+    fn come_down(&mut self, obs: &Observed) -> Drive {
+        let throttle = self
+            .descent
+            .throttle(&DESCENT, obs.now_ms, obs.climb_m_s, obs.bump);
+        let Some(throttle) = throttle else {
+            self.state = State::Disarmed; // the reason was set on the way in
+            return Drive::Off;
+        };
+        Drive::Fly {
+            throttle_permille: (throttle * 1000.0) as u16,
+            setpoint: Setpoint::default(),
         }
     }
 }

@@ -55,7 +55,7 @@ Battery fresh. Each test: arm, throttle to the cap, observe, STOP.
 | 3 | Roll stick to one side and back | the cradle follows to about the commanded angle and returns; no ringing | a 10 degree step rises in 0.18 s, overshoots 5 percent |
 | 4 | Hold test 1 for a minute | no growing oscillation; the transistors are not hot afterwards (battery out, then touch) | |
 | 5 | STOP at the cap | motors off at once | |
-| 6 | Wi-Fi off on the phone at the cap | ramps down and disarms within two seconds | off after 1.8 s |
+| 6 | Wi-Fi off on the phone at the cap | ramps down and disarms within a second and a half | off after 1.2 s |
 | 7 | Battery down to "low" | the app warns; arming is refused | |
 
 **Fail at once, STOP, and go to [11-tuning.md](11-tuning.md)** if: the cradle slams from stop

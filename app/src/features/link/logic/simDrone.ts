@@ -3,7 +3,7 @@
  *
  * It speaks the real protocol (bytes in, bytes out) and follows the behaviour section of
  * `docs/protocol.md`: boots disarmed, stop always works, only setpoints are the heartbeat,
- * the arming checks, the failsafe ramp. It is NOT the flight controller: the attitude simply
+ * the arming checks, the failsafe. It is NOT the flight controller: the attitude simply
  * follows the setpoint with a lag, there is no thrust, no drift and no noise. Info reports
  * `board` 255, the protocol's value for a simulated drone.
  *
@@ -21,18 +21,23 @@ export interface SimConfig {
   armLevelDeg: number;
   maxAngleDeg: number;
   maxYawRateDps: number;
+  batteryArmMv: number;
   batteryLowMv: number;
   batteryCriticalMv: number;
+  batteryPresentMv: number;
+  batteryCriticalHoldMs: number;
+  /** Under this throttle the drone cannot be flying: the failsafe is only the ramp. */
+  liftGatePermille: number;
+  failsafeDescentMs: number;
+  failsafeRampMs: number;
+  sessionTimeoutMs: number;
+  tiltLimitDeg: number;
 }
 
-const FAILSAFE_RAMP_MS = 1500; // docs/protocol.md
-const SESSION_MS = 10000; // docs/protocol.md
+const DESCENT_SHARE = 0.85; // sim only: the real one goes from 0.92 to 0.78 of the hover throttle
 const MOTOR_TEST_MAX_PERMILLE = 300; // docs/protocol.md
 const MOTOR_TEST_MAX_MS = 3000; // docs/protocol.md
 const CALIBRATION_MS = 1500; // sim only
-const TILT_LIMIT_DEG = 65; // docs/protocol.md, behaviour
-const CRITICAL_HOLD_MS = 1000; // docs/protocol.md, behaviour
-const NO_BATTERY_MV = 2500; // docs/protocol.md: under this nothing is connected
 const SAG_MV = 250; // sim only: voltage drop at full throttle
 const LAG_S = 0.12; // sim only: how fast the attitude follows the setpoint
 
@@ -99,7 +104,7 @@ export class SimDrone {
 
   private measuredMv(): number {
     const mv = Math.round(this.batteryMv - (SAG_MV * this.throttle) / 1000);
-    return mv < NO_BATTERY_MV ? 0 : mv;
+    return mv < this.config.batteryPresentMv ? 0 : mv;
   }
 
   private disarm(reason: Reason): void {
@@ -112,7 +117,7 @@ export class SimDrone {
     const c = this.config;
     if (this.inner !== 'disarmed') return 'busy';
     if (ms < this.calibratedAtMs) return 'calibrating';
-    if (this.measuredMv() < c.batteryLowMv) return 'battery_low';
+    if (this.measuredMv() < c.batteryArmMv) return 'battery_low';
     if (!this.heard || !this.linkAlive(ms)) return 'no_setpoint';
     if (this.heard.throttle > c.armThrottlePermille) return 'throttle_high';
     if (Math.max(Math.abs(this.rpy[0]), Math.abs(this.rpy[1])) > c.armLevelDeg) return 'not_level';
@@ -236,15 +241,17 @@ export class SimDrone {
 
   /** One telemetry period of the state machine and the pretend physics. */
   private advance(ms: number, dtS: number): void {
-    if (ms - this.lastFrameMs > SESSION_MS) {
+    if (ms - this.lastFrameMs > this.config.sessionTimeoutMs) {
       this.token = 0;
       if (this.inner === 'motor_test') this.inner = 'disarmed';
     }
     if (this.inner === 'armed') {
       const mv = this.measuredMv();
-      const critical = mv > 0 && mv < this.config.batteryCriticalMv;
+      const critical = mv < this.config.batteryCriticalMv; // no reading is no battery
       this.criticalSinceMs = critical ? (this.criticalSinceMs ?? ms) : null;
-      const flat = this.criticalSinceMs !== null && ms - this.criticalSinceMs >= CRITICAL_HOLD_MS;
+      const flat =
+        this.criticalSinceMs !== null &&
+        ms - this.criticalSinceMs >= this.config.batteryCriticalHoldMs;
       if (!this.linkAlive(ms) || flat) {
         this.inner = 'failsafe';
         this.reason = this.linkAlive(ms) ? 'battery' : 'link_loss';
@@ -254,14 +261,17 @@ export class SimDrone {
       }
     }
     if (this.inner === 'failsafe') {
-      const left = FAILSAFE_RAMP_MS - (ms - this.failsafe.fromMs);
-      if (left <= 0) this.inner = 'disarmed'; // the reason was set on the way in
-      this.throttle =
-        left <= 0 ? 0 : Math.round((this.failsafe.throttle * left) / FAILSAFE_RAMP_MS);
+      const { failsafeDescentMs, failsafeRampMs, liftGatePermille } = this.config;
+      const flying = this.failsafe.throttle >= liftGatePermille;
+      const into = ms - this.failsafe.fromMs - (flying ? failsafeDescentMs : 0);
+      const from = this.failsafe.throttle * (flying ? DESCENT_SHARE : 1);
+      if (into >= failsafeRampMs) this.inner = 'disarmed'; // the reason was set on the way in
+      const left = Math.min(1, Math.max(0, 1 - into / failsafeRampMs));
+      this.throttle = Math.round(from * left);
     }
     if (this.inner === 'motor_test' && ms >= this.test.untilMs) this.inner = 'disarmed';
     const flying = this.inner === 'armed' || this.inner === 'failsafe';
-    if (flying && Math.max(Math.abs(this.rpy[0]), Math.abs(this.rpy[1])) > TILT_LIMIT_DEG)
+    if (flying && Math.max(Math.abs(this.rpy[0]), Math.abs(this.rpy[1])) > this.config.tiltLimitDeg)
       this.disarm('tilt');
     if (!flying) this.throttle = 0;
 
@@ -274,13 +284,15 @@ export class SimDrone {
 
   private telemetry(ms: number): ReplyBody {
     const mv = this.measuredMv();
+    const inUse = this.inner === 'armed' || this.inner === 'failsafe';
+    const low = inUse ? this.config.batteryLowMv : this.config.batteryArmMv;
     const flags =
       FLAG.imuOk |
       FLAG.levelCalibrated |
       (ms >= this.calibratedAtMs ? FLAG.gyroCalibrated : 0) |
       (this.linkAlive(ms) ? FLAG.link : 0) |
       (mv > 0 ? FLAG.batteryPresent : 0) |
-      (mv > 0 && mv < this.config.batteryLowMv ? FLAG.batteryLow : 0) |
+      (mv > 0 && mv < low ? FLAG.batteryLow : 0) |
       (this.token !== 0 ? FLAG.propsOff : 0);
     const duty: [number, number, number, number] = [0, 0, 0, 0];
     if (this.inner === 'motor_test') duty[this.test.motor] = this.test.duty;

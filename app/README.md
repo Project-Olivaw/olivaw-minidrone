@@ -88,7 +88,7 @@ rules, each one a unit test (`pilot.test.ts`, `flight.test.ts`, `sticks.test.ts`
    cap the throttle at 30 percent (the tether rig limit) and does not send more itself.
 8. **Commands at a fixed rate**: setpoints at 50 Hz from a scheduler that does not drift
    with a late timer and does not burst after a stall. They are the drone's heartbeat: if
-   the app dies, the drone ramps down and disarms by itself.
+   the app dies, the drone comes down and disarms by itself.
 
 What the phone cannot do: a phone that is frozen, out of range or out of battery sends
 nothing. That case belongs to the drone's failsafe, which is why rule 8 matters.

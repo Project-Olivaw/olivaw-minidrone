@@ -1,14 +1,14 @@
 //! [`Core`]: estimator, cascade, mixer, calibrations and supervisor behind two calls.
 
 use drone_control::math::norm;
-use drone_control::{Cascade, Mahony, Quat};
+use drone_control::{Cascade, Integrals, LiftWatch, Mahony, Quat, Setpoint};
 use mini_imu::{RawSample, to_body};
 use mini_params as p;
 use mini_proto::{Ack, AckCode, Info, Param, State, Token};
 
 use crate::calib::{GyroCalibrator, LevelCalibrator, LevelResult};
 use crate::commands::T_CALIBRATE;
-use crate::config::{MAHONY, MIXER, THRUST};
+use crate::config::{LIFT, MAHONY, MIXER, THRUST};
 use crate::supervisor::{Drive, Observed, Supervisor};
 use crate::tuning::Tuning;
 
@@ -50,6 +50,7 @@ pub struct Core {
     pub(crate) tuning: Tuning,
     pub(crate) estimator: Mahony,
     pub(crate) cascade: Cascade,
+    lift: LiftWatch,
     pub(crate) raw: RawSample,
     pub(crate) gyro_rad_s: [f32; 3],
     pub(crate) accel_g: [f32; 3],
@@ -87,13 +88,14 @@ impl Core {
             tuning,
             estimator: Mahony::new(MAHONY),
             cascade: Cascade::new(tuning.cascade()),
+            lift: LiftWatch::new(LIFT),
             raw: RawSample {
                 accel: [0; 3],
                 gyro: [0; 3],
                 temp: 0,
             },
             gyro_rad_s: [0.0; 3],
-            accel_g: [0.0; 3],
+            accel_g: [0.0, 0.0, 1.0],
             imu_missed: 0,
             imu_seen: false,
             saturated: false,
@@ -106,6 +108,9 @@ impl Core {
                 still: false,
                 cos_tilt: 1.0,
                 vbat_mv: None,
+                hover: 0.0,
+                climb_m_s: 0.0,
+                bump: false,
             },
             timing_us: (0, 0),
             ticks: 0,
@@ -181,6 +186,9 @@ impl Core {
             still: norm(self.gyro_rad_s) < p::ARM_STILL_RAD_S,
             cos_tilt: q.cos_tilt(),
             vbat_mv: inputs.vbat_mv.filter(|v| *v >= p::BATTERY_PRESENT_MV),
+            hover: self.lift.hover(),
+            climb_m_s: self.lift.climb_m_s(),
+            bump: norm(self.accel_g) > p::TOUCHDOWN_G,
         };
     }
 
@@ -194,14 +202,7 @@ impl Core {
                 throttle_permille,
                 setpoint,
             } if throttle_permille >= p::MOTOR_STOP_PERMILLE => {
-                let q = self.estimator.attitude();
-                let torque = self
-                    .cascade
-                    .update(setpoint, q, self.gyro_rad_s, p::DT_S, self.saturated);
-                let thrust = f32::from(throttle_permille) / 1000.0 * 4.0 * p::MOTOR_MAX_THRUST_N;
-                let mixed = MIXER.mix(thrust, torque);
-                self.saturated = mixed.saturated;
-                mixed.thrust_n.map(|f| THRUST.duty_permille(f))
+                self.fly(f32::from(throttle_permille) / 1000.0, setpoint)
             }
             Drive::Test { motor, duty_permille } => {
                 self.reset_loops();
@@ -212,6 +213,9 @@ impl Core {
                 duty
             }
             Drive::Off | Drive::Fly { .. } => {
+                if self.observed.still {
+                    self.lift.at_rest(self.accel_g, p::DT_S);
+                }
                 self.reset_loops();
                 [0; 4]
             }
@@ -219,8 +223,34 @@ impl Core {
         self.duty_permille
     }
 
+    /// The closed loops with this throttle, a share of full thrust.
+    fn fly(&mut self, throttle: f32, setpoint: Setpoint) -> [u16; 4] {
+        let q = self.estimator.attitude();
+        let blind = self.supervisor.state() == State::Failsafe;
+        if blind {
+            self.lift.sense_blind(self.accel_g, q, p::DT_S);
+        } else {
+            self.lift.sense(throttle, self.accel_g, q, p::DT_S);
+        }
+        let learn = self.lift.integrals(throttle, p::DT_S);
+        let integrals = if blind {
+            Integrals::Hold // it may touch down at any moment: what it knows is enough to come down
+        } else if f32::from(self.supervisor.throttle_cap_permille()) < 1000.0 * p::LIFT_GATE {
+            Integrals::Run // on the rig: it cannot fly, and this is where the integral is tried first
+        } else {
+            learn
+        };
+        let torque = self
+            .cascade
+            .update(setpoint, q, self.gyro_rad_s, p::DT_S, self.saturated, integrals);
+        let mixed = MIXER.mix(throttle * 4.0 * p::MOTOR_MAX_THRUST_N, torque);
+        self.saturated = mixed.saturated;
+        mixed.thrust_n.map(|f| THRUST.duty_permille(f))
+    }
+
     fn reset_loops(&mut self) {
         self.cascade.reset();
+        self.lift.reset();
         self.saturated = false;
     }
 

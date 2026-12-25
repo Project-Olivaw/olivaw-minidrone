@@ -71,7 +71,7 @@ marked "designer".
 | Oscillates | gains against the real airframe | the rig, [11](11-tuning.md) |
 | Stock firmware: the drone keeps flying after the phone lost it | its link timeout is 8 seconds | stay low; [05](05-stock-firmware.md) |
 | Ours: motors cut in the air, reason "tilt" | a real tumble; or vibration fooling the estimator | check propellers and motor seating; log on the rig |
-| Ours: ramp-down, reason "link loss" | the phone dropped the network, or the app went to the background | keep the app in front; turn off the phone's "switch to mobile data" help |
+| Ours: comes down by itself, reason "link loss" | the phone dropped the network, or the app went to the background | keep the app in front; turn off the phone's "switch to mobile data" help |
 
 ## About battery sag
 

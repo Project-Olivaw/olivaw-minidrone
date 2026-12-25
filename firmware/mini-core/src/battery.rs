@@ -4,7 +4,7 @@
 //! battery. A full cell (4.2 V) puts 3.22 V on the pin, beyond what the ESP32's converter
 //! measures well at 11 dB (trusted to 2450 mV, full scale near 3.1 V). So the reading clips for
 //! a cell above about 4.0 V and is only approximately right above 3.2 V: good enough to see
-//! "low" and "critical", which sit at 3.5 V and 3.2 V, and it wants a two-point calibration
+//! "low" and "critical", which sit at 3.35 V and 3.2 V, and it wants a two-point calibration
 //! against a multimeter (`ADC_GAIN_PERMILLE`, `ADC_OFFSET_MV`).
 //!
 //! olivaw-fw's `olivaw-battery` crate has the same idea for a different divider and a 2S pack;
@@ -76,9 +76,10 @@ mod tests {
 
     #[test]
     fn the_thresholds_are_measurable_and_a_full_cell_clips() {
-        // derivations/06: low (3.5 V) and critical (3.2 V) land below full scale
+        // derivations/06: the limits at rest (3.75 V), low (3.35 V) and critical (3.2 V) land below full scale
         let pin_at =
             |vbat_mv: u32| vbat_mv * p::DIVIDER_BOTTOM_OHM / (p::DIVIDER_TOP_OHM + p::DIVIDER_BOTTOM_OHM);
+        assert!(pin_at(u32::from(p::BATTERY_ARM_MV)) < p::ADC_HI.1);
         assert!(pin_at(u32::from(p::BATTERY_LOW_MV)) < p::ADC_HI.1);
         assert!(pin_at(u32::from(p::BATTERY_CRITICAL_MV)) < p::ADC_HI.1);
         // a full cell is past full scale: the reading says "at least about 4.0 V"

@@ -4,22 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { DRONE } from '../../../drone/params.generated';
 import { SimDrone } from '../../link/logic/simDrone';
 import { mulberry32 } from '../../link/simTransport';
 import { Pilot } from './pilot';
 import { restSticks, toSetpoint, type Setpoint, type Sticks } from './sticks';
 
-const DRONE = {
-  setpointHz: 50,
-  telemetryHz: 50,
-  linkTimeoutMs: 400,
-  armThrottlePermille: 50,
-  armLevelDeg: 10,
-  maxAngleDeg: 25,
-  maxYawRateDps: 180,
-  batteryLowMv: 3500,
-  batteryCriticalMv: 3200,
-};
 const shaping = { deadzone: 0.08, expo: 1.6 };
 const limits = { maxAngleDeg: 25, maxYawRateDps: 180 };
 const trims = { rollCdeg: 0, pitchCdeg: 0 };
@@ -120,8 +110,8 @@ describe('whole flights against the simulated drone', () => {
     f.pilot.stop();
     f.run(300);
     expect(f.pilot.stopPending()).toBe(true);
-    // the drone hears nothing: its own failsafe ramps down and disarms
-    f.run(2200);
+    // the drone hears nothing: its own failsafe comes down and disarms
+    f.run(DRONE.linkTimeoutMs + DRONE.failsafeDescentMs + DRONE.failsafeRampMs + 100);
     expect(f.drone.state(f.now)).toBe('disarmed');
     expect(f.pilot.link(f.now)).toBe('lost');
     // the radio returns: the stop is finally answered, and nothing restarts

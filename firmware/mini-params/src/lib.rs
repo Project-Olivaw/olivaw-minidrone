@@ -69,6 +69,8 @@ pub const MAX_YAW_RATE_RAD_S: f32 = 3.14159265;
 pub const MAX_ANGULAR_ACCEL_RAD_S2: f32 = 200.0;
 /// Output limit of the yaw rate loop, rad/s^2.
 pub const MAX_YAW_ACCEL_RAD_S2: f32 = 15.0;
+/// Largest integral of the roll and pitch rate loops, rad/s^2.
+pub const MAX_TRIM_RAD_S2: f32 = 60.9184326;
 /// Mahony proportional gain, 1/s.
 pub const MAHONY_KP: f32 = 0.4;
 /// Mahony integral gain, 1/s^2.
@@ -83,8 +85,30 @@ pub const PARAM_SCALE_MAX: f32 = 4.0;
 // ---------------------------------------------------------------- safety
 /// No valid setpoint for this long: failsafe.
 pub const LINK_TIMEOUT_MS: u32 = 400;
-/// Failsafe: thrust ramps to zero over this, then disarm.
-pub const FAILSAFE_RAMP_MS: u32 = 1500;
+/// Failsafe while it may be flying: a descent on a little less than the hover throttle for this long.
+pub const FAILSAFE_DESCENT_MS: u32 = 3500;
+/// The descent starts at this share of the hover throttle.
+pub const DESCENT_FIRST: f32 = 0.92;
+/// And ends at this one.
+pub const DESCENT_LAST: f32 = 0.78;
+/// A climb is braked first, with this share.
+pub const DESCENT_BRAKE: f32 = 0.6;
+/// Only a climb faster than this, and until it sinks this fast, m/s.
+pub const DESCENT_BRAKE_OVER_M_S: f32 = 0.4;
+/// And never for longer than this.
+pub const DESCENT_BRAKE_MAX_MS: u32 = 1500;
+/// On the way down, a specific force above this is the floor, g.
+pub const TOUCHDOWN_G: f32 = 2.0;
+/// The end of every failsafe: thrust ramps to zero over this, then disarm.
+pub const FAILSAFE_RAMP_MS: u32 = 800;
+/// The hover throttle is learned over this long, seconds.
+pub const HOVER_MEAN_S: f32 = 2.0;
+/// Under this throttle, a share of full thrust, the drone cannot be flying.
+pub const LIFT_GATE: f32 = 0.40599531;
+/// Once the throttle was here, the drone has flown.
+pub const LIFT_SURE: f32 = 0.75399129;
+/// Under the gate for this long: on the floor again, seconds.
+pub const LIFT_FLOOR_S: f32 = 0.5;
 /// Cosine of the tilt past which an armed drone cuts its motors.
 pub const TILT_LIMIT_COS: f32 = 0.422618262;
 /// Arming needs roll and pitch inside this, rad.
@@ -113,9 +137,11 @@ pub const MOTOR_TEST_MAX_MS: u32 = 3000;
 pub const MOTOR_TEST_MAX_PERMILLE: u16 = 300;
 /// Throttle cap for tethered tests, thousandths.
 pub const RIG_THROTTLE_CAP_PERMILLE: u16 = 300;
-/// Battery: refuse to arm under this, millivolt.
-pub const BATTERY_LOW_MV: u16 = 3500;
-/// Battery: failsafe under this while armed, millivolt.
+/// Battery at rest: refuse to arm under this, millivolt.
+pub const BATTERY_ARM_MV: u16 = 3750;
+/// Battery under load: warn under this, millivolt.
+pub const BATTERY_LOW_MV: u16 = 3350;
+/// Battery under load: failsafe under this, millivolt.
 pub const BATTERY_CRITICAL_MV: u16 = 3200;
 /// Battery: a reading under this means no battery is connected, millivolt.
 pub const BATTERY_PRESENT_MV: u16 = 2500;

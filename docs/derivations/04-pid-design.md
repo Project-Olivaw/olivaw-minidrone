@@ -103,7 +103,8 @@ may be further out. That is what the rig is for.
 - **Derivative on the measurement.** The D term acts on the gyro, not on the error, so a step
   on the stick does not produce a kick.
 - **On the ground.** Armed with the throttle under 3 percent, the motors are off and the
-  integrators are held at zero.
+  integrators are held at zero. What they learn with the throttle up and the feet still on the floor is thrown
+  away at take-off, and the roll and pitch ones never learn more than 60.9 rad/s^2: [08-floor.md](08-floor.md).
 - **Stick limits.** 25 degrees of tilt, 360 degrees per second, 180 for yaw.
 
 ## In simulation
@@ -111,7 +112,7 @@ may be further out. That is what the rig is for.
 `uv run mini report` flies the firmware's own core against the physics. With the nominal
 model: a 10 degree roll step rises in 0.17 s, overshoots 11 percent and settles in 0.24 s;
 hover holds within 0.6 degrees with sensor noise; the link-loss failsafe levels the drone and
-has the motors off 1.8 s after the last frame; a tilt past 65 degrees cuts the motors 6 ms
+puts it down at 0.8 m/s from half a metre ([08-floor.md](08-floor.md)); a tilt past 65 degrees cuts the motors 6 ms
 after the limit is crossed. On the simulated rig, capped at 30 percent throttle, the step
 overshoots 5 percent. `sim/tests` repeat these with the perturbed plants above.
 

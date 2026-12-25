@@ -1,23 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { DRONE } from '../../../drone/params.generated';
 import { COMMAND_TYPE, encodeCommand, type Command } from './commands';
 import { decodeReply, FLAG, type Ack, type Reply, type Telemetry } from './replies';
 import { SimDrone } from './simDrone';
 
-const config = {
-  telemetryHz: 50,
-  linkTimeoutMs: 400,
-  armThrottlePermille: 50,
-  armLevelDeg: 10,
-  maxAngleDeg: 25,
-  maxYawRateDps: 180,
-  batteryLowMv: 3500,
-  batteryCriticalMv: 3200,
-};
-
 /** A drone on a bench clock: send commands, run time, read what came back. */
 class Bench {
-  drone = new SimDrone(config);
+  drone = new SimDrone(DRONE);
   now = 0;
   seq = 0;
   replies: Reply[] = [];
@@ -176,7 +166,7 @@ describe('simulated drone', () => {
     expect(testing.last.dutyPermille).toEqual([0, 0, 0, 0]);
   });
 
-  it('only setpoints are the heartbeat: without them it ramps down and disarms', () => {
+  it('only setpoints are the heartbeat: without them it comes down and disarms', () => {
     const b = new Bench().armed();
     b.run(500, 600);
     // pings keep coming, setpoints do not
@@ -187,14 +177,37 @@ describe('simulated drone', () => {
     expect(b.last.state).toBe('failsafe');
     expect(b.last.reason).toBe('link_loss');
     expect(b.last.dutyPermille[0]).toBeLessThan(600);
-    expect(b.last.dutyPermille[0]).toBeGreaterThan(0);
-    b.run(1500, null);
+    expect(b.last.dutyPermille[0]).toBeGreaterThan(400); // a descent, not a fall
+    b.run(DRONE.failsafeDescentMs + DRONE.failsafeRampMs, null);
     expect(b.last.state).toBe('disarmed');
     expect(b.last.reason).toBe('link_loss');
     expect(b.last.dutyPermille).toEqual([0, 0, 0, 0]);
     // setpoints coming back do not bring the motors back
     b.run(500, 600);
     expect(b.last.dutyPermille).toEqual([0, 0, 0, 0]);
+  });
+
+  it('a throttle that cannot fly stops within the ramp when the link is lost', () => {
+    const b = new Bench().armed();
+    b.run(500, 300);
+    b.run(DRONE.linkTimeoutMs + DRONE.failsafeRampMs + 60, null);
+    expect(b.last.state).toBe('disarmed');
+    expect(b.last.reason).toBe('link_loss');
+  });
+
+  it('the battery is low at rest under what arming needs, in the air under the warning', () => {
+    const b = new Bench();
+    b.run(2000);
+    b.drone.batteryMv = DRONE.batteryArmMv - 10;
+    b.run(40);
+    expect(b.last.flags & FLAG.batteryLow).toBeTruthy();
+    expect(b.ack({ type: 'arm' })).toBe('battery_low');
+    b.drone.batteryMv = 4000;
+    b.run(40);
+    expect(b.ack({ type: 'arm' })).toBe('ok');
+    b.drone.batteryMv = DRONE.batteryArmMv - 10;
+    b.run(40);
+    expect(b.last.flags & FLAG.batteryLow).toBeFalsy();
   });
 
   it('a flat battery and a tumble both end the flight', () => {

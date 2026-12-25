@@ -62,11 +62,12 @@ What the firmware decides with this number:
 | Decision | Threshold | Where it sits |
 | --- | --- | --- |
 | battery present | 2.5 V | far inside the trusted range |
-| low: refuse to arm, warn | 3.5 V | 0.24 V above the trusted range |
-| critical for 1 s while armed: ramp down | 3.2 V | at the edge of the trusted range |
+| refuse to arm, at rest | 3.75 V | 0.5 V above the trusted range |
+| low in the air: warn | 3.35 V | 0.1 V above the trusted range |
+| critical for 1 s while armed: come down | 3.2 V | at the edge of the trusted range |
 
 The critical threshold, the one that protects the cell, is where the converter is good. The
-low threshold is in the bent region, where an uncalibrated chip may be off by 0.1 to 0.2 V
+arming threshold is in the bent region, where an uncalibrated chip may be off by 0.1 to 0.2 V
 `[measure]`. That is why the calibration below is part of the bench bring-up, not an extra.
 
 ## Two-point calibration
@@ -94,7 +95,7 @@ Worked example. The app says 3.42 V when the meter says 3.30 V, and 4.02 V when 
     offset = 3.30 - 1.000 x 3.42          = -0.12 V     ->  gain 1000, offset -120
 
 A third point at 3.6 V tells how straight the line is. If it is off by more than 0.05 V, choose
-the two calibration points at 3.2 V and 3.6 V instead: accuracy matters at the bottom, not at
+the two calibration points at 3.2 V and 3.8 V instead: accuracy matters at the bottom, not at
 the top.
 
 ## Under load

@@ -69,14 +69,16 @@ def test_saturation():
     assert n["tilt_end_deg"] < 3.0 and n["state"] == "armed"
 
 
-def test_link_loss():
-    n = scenarios.link_loss().numbers
+@pytest.mark.parametrize("height_m", [0.5, 1.0, 2.0])
+def test_link_loss(height_m):
+    n = scenarios.link_loss(height_m=height_m).numbers
     s = P["safety"]
     assert 0.9 * s["link_timeout_ms"] / 1000 - 0.02 <= n["failsafe_after_s"] <= s["link_timeout_ms"] / 1000 + 0.01
-    assert n["motors_off_after_s"] <= (s["link_timeout_ms"] + s["failsafe_ramp_ms"]) / 1000 + 0.01
+    assert n["motors_off_after_s"] <= scenarios.failsafe_s(P) + 0.01
     assert (n["state"], n["reason"]) == ("disarmed", "link_loss")
     assert n["tilt_in_ramp_max_deg"] < 10.0, "it levels before it comes down"
-    assert n["touchdown_speed_m_s"] < 2.5
+    assert n["touchdown_speed_m_s"] < 2.0, "a fall from 2 m would be 6.3 m/s"
+    assert n["height_gained_m"] < 0.1, "it never climbs away"
 
 
 def test_tilt_cut():
