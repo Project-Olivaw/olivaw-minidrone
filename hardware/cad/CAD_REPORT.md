@@ -10,7 +10,7 @@ The drone in the assembly is a reference model of a kit whose dimensions are sti
 | guard | 1 | 168.0 x 168.0 x 5.0 | 6.31 | 8.0 | red ELEGOO PETG | flat face down, no supports, 2 perimeters |
 | solder_jig | 1 | 112.4 x 112.4 x 3.2 | 32.94 | 41.8 | white ELEGOO Rapid PETG | flat; measure the real board first |
 | rig_base | 1 | 198.0 x 80.0 x 4.0 | 62.79 | 79.7 | white ELEGOO Rapid PETG | flat |
-| rig_upright | 2 | 126.0 x 44.0 x 12.0 | 26.43 | 33.6 | white ELEGOO Rapid PETG | outer face down; print two |
+| rig_upright | 2 | 126.0 x 44.0 x 12.0 | 26.42 | 33.6 | white ELEGOO Rapid PETG | outer face down; print two |
 | rig_cradle | 1 | 185.0 x 59.0 x 39.6 | 29.58 | 37.6 | white ELEGOO Rapid PETG | flat on the underside of the spine, no supports |
 | rig_pad | 1 | 44.0 x 32.0 x 1.5 | 2.11 | 2.6 | black TPU 95A | flat |
 | fit_test | 1 | 45.9 x 16.0 x 8.0 | 3.97 | 5.0 | red ELEGOO PETG | print first, in the bumper's filament |
