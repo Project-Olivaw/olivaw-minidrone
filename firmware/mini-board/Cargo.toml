@@ -4,7 +4,7 @@ description = "Board support for the XW_Z1 V2.0 kit with a classic ESP32 DevKit 
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-license = "MIT"
+license = "CERN-OHL-P-2.0"
 publish = false
 
 # esp-* crates move together: pinned exactly, bumped as a set (the set olivaw-drone, olivaw-rover,

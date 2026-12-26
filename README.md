@@ -152,7 +152,16 @@ Green means the repository agrees with itself. It says nothing about the real dr
 
 ## Licence and credit
 
-Ours: MIT ([LICENSE](LICENSE)).
+You may build it, change it, share it and sell it, under the [CERN Open Hardware Licence v2, permissive](LICENSE). In short, the licence itself decides:
+
+- **Keep the credit.** The [`NOTICE`](NOTICE) stays with copies and with changed versions, and you add a line that says what you changed and when.
+- **Products too.** Whoever gets a product made from this must be able to find that notice: on the product's page, in its manual or on the box.
+
+The line to copy:
+
+> Based on Olivaw Minidrone by Juan Manuel Young Hoyos, Project Olivaw: https://github.com/Project-Olivaw/olivaw-minidrone
+
+If you post a video or a remix, please put the line where people see it.
 
 Not ours, and not in this repository: the vendor's firmware, schematic file, pictures and
 binary, and the Cherglow E1 Mini design (CC BY-NC-SA 4.0), whose firmware descends from the

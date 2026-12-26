@@ -4,7 +4,7 @@ description = "Olivaw Minidrone firmware for the XW_Z1 V2.0 kit (ESP32 DevKit V1
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-license = "MIT"
+license = "CERN-OHL-P-2.0"
 publish = false
 
 # The esp-* crates are pinned exactly and bumped together as one set: the set olivaw-drone,

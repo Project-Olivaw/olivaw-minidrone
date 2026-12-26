@@ -7,7 +7,7 @@ description = "Desktop bench app for the Olivaw Minidrone: live telemetry, gated
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-license = "MIT"
+license = "CERN-OHL-P-2.0"
 publish = false
 
 # Exact versions: a bench tool that gates motors should not change under the owner's feet.

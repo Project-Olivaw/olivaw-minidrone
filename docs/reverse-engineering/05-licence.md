@@ -1,6 +1,6 @@
 # Licences: what we read, what we did not copy
 
-This repository is MIT ([../../LICENSE](../../LICENSE)). That is only honest if nothing in it
+This repository is under the CERN-OHL-P v2 ([../../LICENSE](../../LICENSE), [../../NOTICE](../../NOTICE)). That is only honest if nothing in it
 comes from material under other terms. This page records where the line was drawn. The research
 record has the per-source licence column: [../sources.md](../sources.md), disagreement row 13.
 
